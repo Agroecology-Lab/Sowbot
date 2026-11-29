@@ -356,6 +356,8 @@ class DevkitManager:
             # survive image rebuilds. topo_to_forest3d stages them into
             # models/ground/texture at world-rebuild time.
             '-v', f'{self.root_dir}/uploads:/workspace/uploads',
+            # Utility scripts (video_publisher.py, agbot-diagnostic.py, etc.)
+            '-v', f'{self.root_dir}/tools:/workspace/tools:ro',
         ]
         # Live-mount the devkit source packages (the exact dirs the Dockerfile
         # COPYs). The image builds with colcon --symlink-install, so install/
