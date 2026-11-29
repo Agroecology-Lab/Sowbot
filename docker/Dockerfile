@@ -433,12 +433,21 @@ RUN apt-get update && \
 ARG CACHEBUST=1  ## Move this line earlier in the file if you want to start the build process earlier
 
 # ============================================================
-# Stage 10: colcon Build
+# Stage 10: colcon Build (throttled + split into cached layers)
 # ============================================================
+# The build is limited to avoid exhausting RAM on small boards (e.g. 4 GB):
+#   - BUILD_JOBS caps compiler processes per package (make -jN).
+#   - --executor sequential builds one package at a time.
+# Peak memory is roughly BUILD_JOBS x ~1 GB. Raise BUILD_JOBS only if btop shows
+# memory staying under ~3 GiB, e.g.  --build-arg BUILD_JOBS=3
+#
 # cv_bridge / image_geometry come from src/vision_opencv and are built here,
 # AFTER numpy 2 is in place, so the boost extension links against numpy 2's
 # headers. Any apt-prebuilt cv_bridge is removed first so its numpy-1.x .so
 # cannot shadow the source build on the ament prefix.
+ARG BUILD_JOBS=2
+
+# 10.0 apt packages + removal of the stale apt cv_bridge files
 RUN apt-get update && \
     apt-get install -f -y && \
     for i in 1 2 3 4 5; do \
@@ -476,11 +485,34 @@ RUN apt-get update && \
            /opt/ros/jazzy/lib/libcv_bridge.so \
            /opt/ros/jazzy/lib/libimage_geometry.so 2>/dev/null || true && \
     pip install --break-system-packages --no-cache-dir transforms3d && \
-    . /opt/ros/jazzy/setup.sh && \
-    MAKEFLAGS="-j$(nproc)" colcon build --symlink-install \
-      --parallel-workers "$(nproc)" \
-      --cmake-args -DCMAKE_BUILD_TYPE=Release && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# 10.1 cv_bridge + image_geometry (vision_opencv) — heavy, cached on its own
+RUN . /opt/ros/jazzy/setup.sh && \
+    MAKEFLAGS="-j${BUILD_JOBS}" CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS}" \
+    colcon build --symlink-install \
+      --executor sequential \
+      --packages-up-to cv_bridge image_geometry \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+# 10.2 ublox_dgnss + fusioncore — heavy C++ (Eigen/Boost), cached on its own.
+#      Selected by path so this works without knowing their exact package names.
+RUN . /opt/ros/jazzy/setup.sh && \
+    . /workspace/install/setup.sh && \
+    MAKEFLAGS="-j${BUILD_JOBS}" CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS}" \
+    colcon build --symlink-install \
+      --executor sequential \
+      --paths src/ublox_dgnss src/fusioncore \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+# 10.3 Everything else. Already-built packages are re-checked by colcon but
+#      their make step is a near no-op, so this only compiles what remains.
+RUN . /opt/ros/jazzy/setup.sh && \
+    . /workspace/install/setup.sh && \
+    MAKEFLAGS="-j${BUILD_JOBS}" CMAKE_BUILD_PARALLEL_LEVEL="${BUILD_JOBS}" \
+    colcon build --symlink-install \
+      --executor sequential \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release
 
 # Smoke-test: cv_bridge must import cleanly under numpy 2 (the crop_row_node fix)
 RUN . /opt/ros/jazzy/setup.sh && \
