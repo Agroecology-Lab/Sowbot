@@ -20,9 +20,18 @@ class FakeLogger:
     def __init__(self):
         """Initialize an empty log record list."""
         self.records = []
+        self._site_levels = {}
 
     def _log(self, level, text, **_kwargs):
-        """Record a message and its severity, ignoring ROS logging options."""
+        """Record a message and its severity, ignoring ROS logging options.
+
+        Like rclpy, refuse a call site that changes severity between calls: rclpy raises
+        ValueError for that, and in the node it kills the process.
+        """
+        caller = sys._getframe(2)
+        site = (caller.f_code.co_filename, caller.f_lineno, caller.f_lasti)
+        if self._site_levels.setdefault(site, level) != level:
+            raise ValueError('Logger severity cannot be changed between calls.')
         self.records.append((level, text))
 
     def info(self, text, **kwargs):

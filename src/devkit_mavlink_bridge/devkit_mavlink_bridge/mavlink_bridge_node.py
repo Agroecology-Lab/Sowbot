@@ -439,9 +439,14 @@ class MavlinkBridgeNode(Node):
         names = {mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM: 'arm/disarm',
                  mavutil.mavlink.MAV_CMD_DO_SET_MODE: 'mode change'}
         if message.command in names:
-            log = self.get_logger().info if accepted else self.get_logger().warn
-            log(f'flight controller {"accepted" if accepted else "refused"} {names[message.command]} '
-                f'(result {message.result}); see its STATUSTEXT for the reason')
+            text = (f'flight controller {"accepted" if accepted else "refused"} {names[message.command]} '
+                    f'(result {message.result}); see its STATUSTEXT for the reason')
+            # rclpy pins the severity of each logging call site on first use, so a single
+            # call that switches between info and warn raises ValueError and kills the node.
+            if accepted:
+                self.get_logger().info(text)
+            else:
+                self.get_logger().warn(text)
 
     def _command_ready(self, response, needs_permission: bool):
         """Return the response with success cleared when a command must not be sent, else None."""
