@@ -132,6 +132,35 @@ def test_announce_waits_while_the_channel_is_busy(monkeypatch):
 
 
 # ---- mission -----------------------------------------------------------------------------------
+@pytest.mark.parametrize(('override', 'bound', 'delay'), [
+    (None, 1.0, 0.125),
+    (4.0, 4.0, 0.5),
+    (0.0, 0.0, 0.0),
+])
+def test_run_applies_scaled_boot_jitter_before_first_frame(monkeypatch, override, bound, delay):
+    if override is not None:
+        monkeypatch.setattr(agent_module, 'BOOT_JITTER', override)
+    agent = make_agent(route=(1,), scale=0.25)
+    events = []
+
+    def uniform(low, high):
+        assert (low, high) == (0, bound)
+        return (low + high) / 2
+
+    async def sleep(seconds):
+        events.append(('sleep', seconds))
+
+    async def send(payload):
+        events.append(('send', Frame.decode(payload).nodes))
+
+    monkeypatch.setattr(agent.rng, 'uniform', uniform)
+    monkeypatch.setattr(agent_module.asyncio, 'sleep', sleep)
+    monkeypatch.setattr(agent.radio, 'send', send)
+    asyncio.run(agent.run())
+
+    assert events == [('sleep', delay), ('send', (1,))]
+
+
 def test_run_drives_every_edge_and_sends_one_frame_per_node():
     radio = RecordingRadio()
     agent = make_agent(route=(1, 2, 4), radio=radio, scale=0.001)

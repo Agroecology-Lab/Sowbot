@@ -74,6 +74,16 @@ class TestGpsCard(unittest.TestCase):
             [(t.interval, t.callback) for t in fake_ui.timers], [(2.0, self.card.refresh)]
         )
 
+    def test_refresh_without_a_reading_does_not_create_or_remove_a_marker(self):
+        self.card.refresh()
+        self.card.refresh()
+
+        self.assertEqual(self.card._status.text, 'NO FIX')
+        self.assertEqual(self.card._status.styles[-1], 'color:#cf222e')
+        self.map.marker.assert_not_called()
+        self.map.remove_layer.assert_not_called()
+        self.map.set_center.assert_not_called()
+
     def test_expired_gps_clears_marker_and_status_until_fix_returns(self):
         fix = SimpleNamespace(
             latitude=48.1, longitude=-3.2, altitude=12.34,

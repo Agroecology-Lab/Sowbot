@@ -30,6 +30,17 @@ class UsableTest(unittest.TestCase):
     def test_rejects_null_island(self):
         self.assertFalse(usable(_fix(lat=0.0, lon=0.0)))
 
+    def test_one_zero_coordinate_does_not_disqualify_a_fix(self):
+        for lat, lon in ((0.0, -2.4), (51.5, 0.0)):
+            with self.subTest(lat=lat, lon=lon):
+                self.assertTrue(usable(_fix(status=2, lat=lat, lon=lon)))
+
+    def test_rejects_either_nonfinite_coordinate(self):
+        for value in (NAN, float('inf'), float('-inf')):
+            with self.subTest(value=value):
+                self.assertFalse(usable(_fix(lat=value)))
+                self.assertFalse(usable(_fix(lon=value)))
+
 
 class SelectFixTest(unittest.TestCase):
     def test_prefers_first_usable_source(self):
@@ -50,6 +61,11 @@ class SelectFixTest(unittest.TestCase):
 
     def test_returns_none_when_nothing_qualifies(self):
         self.assertIsNone(select_fix([(None, 0.0), (_fix(status=-1, lat=NAN), 10.0)], 10.5, 2.0))
+
+    def test_accepts_the_age_limit_but_never_returns_a_stale_fix(self):
+        fix = _fix()
+        self.assertIs(select_fix([(fix, 10.0)], 12.0, 2.0), fix)
+        self.assertIsNone(select_fix([(fix, 10.0)], 12.001, 2.0))
 
 
 if __name__ == '__main__':
