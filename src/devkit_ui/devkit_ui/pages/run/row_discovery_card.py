@@ -24,7 +24,7 @@ class RowDiscoveryCard(ui.card):
         self.on_start = on_start
         self.on_stop = on_stop
 
-        self.classes('flex-1')
+        self.classes('w-full')
 
         with self:
             ui.label('Row Discovery').classes('font-semibold mb-2')

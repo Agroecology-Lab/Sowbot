@@ -157,7 +157,7 @@ class NavigationSidebar(ui.card):
 
             # Nodes list
             ui.label('Nodes').classes('sec-label mt-3')
-            with ui.scroll_area().style('flex:1;min-height:0'):
+            with ui.scroll_area().classes('w-full').style('height:240px'):
                 self.node_col = ui.column().style('gap:1px;width:100%')
 
     def render_nodes(self, nodes: Iterable, selected_node: str | None) -> None:

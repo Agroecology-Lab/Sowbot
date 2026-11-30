@@ -30,7 +30,7 @@ def attach_nav_card(vm: ObstacleViewModel) -> None:
     Parameters:
         vm (ObstacleViewModel): State and intents for marking and undoing obstacles.
     """
-    with ui.card().style('padding:12px 14px;flex-shrink:0;min-width:200px'):
+    with ui.card().classes('w-full').style('padding:12px 14px;flex-shrink:0'):
         with ui.row().classes('items-baseline gap-2 mb-2'):
             ui.label('Mark Obstacle').classes('font-semibold')
             ui.label('circle at current GPS').classes('text-xs').style(

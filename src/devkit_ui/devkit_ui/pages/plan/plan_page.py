@@ -40,7 +40,7 @@ class PlanPage(ui.column):
         self.classes('w-full gap-0')
         with self:
             state = plan_vm.open_page()
-            with ui.row().classes('w-full gap-3 items-start mb-3'):
+            with ui.column().classes('w-full gap-3 mb-3'):
                 boundary = BoundaryMapCard(state, gps)
                 controls = PlanControlsCard(state, plan_vm, obstacle_vm, boundary.map)
 

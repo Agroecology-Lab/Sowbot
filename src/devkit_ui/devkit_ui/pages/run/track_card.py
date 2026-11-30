@@ -26,7 +26,7 @@ class TrackCard(ui.card):
         self.on_start = on_start
         self.on_stop = on_stop
 
-        self.classes('flex-1')
+        self.classes('w-full')
 
         with self:
             with ui.row().classes('items-baseline gap-2 mb-2'):

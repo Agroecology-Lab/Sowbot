@@ -32,7 +32,7 @@ class PlanControlsCard(ui.card):
                 adds a boundary corner or an obstacle point, depending on the draw mode.
         """
         super().__init__()
-        self.style('width:220px;flex-shrink:0;padding:14px')
+        self.classes('w-full').style('flex-shrink:0;padding:14px')
         self._state = state
         self._plan_vm = plan_vm
         self._obstacle_vm = obstacle_vm
