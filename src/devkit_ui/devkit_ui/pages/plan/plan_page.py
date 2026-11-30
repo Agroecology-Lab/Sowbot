@@ -46,10 +46,10 @@ class PlanPage(ui.column):
                 """Ask for confirmation, then delete the row from the map."""
                 await confirm_delete_row(topo_vm, row_id, authoring.delete_row)
 
-            # Planner controls on the left, mission blocks on the right, both under the map.
+            # Planner controls (1/3) on the left, mission blocks (2/3) on the right, under the map.
             with ui.row().classes('w-full gap-3 items-start mt-3 no-wrap'):
                 controls = PlanControlsCard(state, plan_vm, obstacle_vm, boundary.map)
-                with ui.column().classes('flex-1 gap-3').style('min-width:0'):
+                with ui.column().classes('gap-3').style('flex:2 1 0;min-width:0'):
                     queue = mission_vm.new_queue()
                     with MissionQueueCard(queue, plan_vm, mission_vm, delete_row) as queue_card:
                         ui.separator().classes('my-3')
