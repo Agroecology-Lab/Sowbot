@@ -14,7 +14,7 @@ TAIL = 2.0          # keep the old node held while the robot's tail clears
 BACKOFF = (0.12, 0.48)
 LBT_MAX = 2.0       # longest listen-before-talk wait
 LOOKAHEAD = 2       # intended nodes announced beyond the current one (1 to 5; frame.MAX_NODES allows 5)
-BOOT_JITTER = 1.0   # robots start after a random delay up to this many seconds (1.0 is the published behaviour)
+BOOT_JITTER = 1.0   # random delay up to BOOT_JITTER * scale wall-clock seconds (1.0 s unscaled is published)
 STUCK = 3.0         # blocked this long by higher ids only: side-step
 SIDESTEP_MAX = 10   # stop side-stepping after this many
 
