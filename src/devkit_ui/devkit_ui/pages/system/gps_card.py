@@ -25,20 +25,26 @@ class GpsCard(ui.card):
             self._leaflet = ui.leaflet(center=FIELD27_CENTER, zoom=18).classes('w-full h-80')
             self._leaflet.run_map_method(
                 'fitBounds', [list(FIELD27_BOUNDS[0]), list(FIELD27_BOUNDS[1])])
-            self._marker = self._leaflet.marker(latlng=self._leaflet.center)
+            self._marker = None
             self._status = ui.label('—').classes('text-xs font-mono mt-1').style('color:#57606a')
             ui.timer(2.0, self.refresh)
 
     def refresh(self) -> None:
-        """Refresh the map marker and GPS details, keeping the display when no message exists."""
-        gps = self._telemetry_vm.gps
+        """Show the latest fresh GNSS reading and hide the marker when it expires."""
+        gps = self._telemetry_vm.fresh_gps
         if gps is None or not (math.isfinite(gps.latitude) and math.isfinite(gps.longitude)):
+            if self._marker is not None:
+                self._leaflet.remove_layer(self._marker)
+                self._marker = None
             self._status.set_text('NO FIX')
             self._status.style('color:#cf222e')
             return
         lat, lon = gps.latitude, gps.longitude
         self._leaflet.set_center((lat, lon))
-        self._marker.move(lat, lon)
+        if self._marker is None:
+            self._marker = self._leaflet.marker(latlng=(lat, lon))
+        else:
+            self._marker.move(lat, lon)
         code = gps.status.status
         cov = gps.position_covariance[0]
         self._status.set_text(

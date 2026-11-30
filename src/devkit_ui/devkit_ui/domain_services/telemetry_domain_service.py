@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from time import monotonic
 
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import BatteryState, NavSatFix, NavSatStatus
@@ -11,6 +12,7 @@ from devkit_ui.ros_gateway import RosGateway, TransformUnavailable
 
 # s — map->base_link older than this: don't draw it
 TF_STALENESS_LIMIT = 2.0
+GNSS_STALENESS_LIMIT = 5.0  # s since the last accepted GNSS message arrived
 
 # Position covariance (diagonal xx) threshold below which a /fusion/odom message is trusted
 # enough to take over from ground truth. fusioncore publishes early, low-confidence estimates
@@ -51,8 +53,7 @@ class TelemetryDomainService:
       real fix arrives
     - Look up the robot's pose in the map frame through TF
 
-    Freshness here is a real-world-elapsed-seconds concept regardless of simulator state, so
-    all of it uses the gateway's wall clock rather than the node clock. The node runs with
+    GNSS freshness uses elapsed time independent of simulated time. The node runs with
     use_sim_time=True in sim mode, and before Gazebo publishes /clock a sim-time clock is
     frozen at 0 — a timer driven by it never fires and "time since the last real fix"
     comparisons all read as "just happened". That silently defeated the fake-GPS shim, so the
@@ -78,7 +79,7 @@ class TelemetryDomainService:
         self._fake_alt = fake_gps_alt
 
         self.latest_odom: Odometry | None = None
-        self.latest_gps: NavSatFix | None = None
+        self._gps_reading: tuple[NavSatFix, float] | None = None
         self.latest_battery: BatteryState | None = None
 
         self.bumper_front_top_active = False
@@ -147,6 +148,25 @@ class TelemetryDomainService:
         ros.start_tf_listener()
 
     # ── GNSS ──────────────────────────────────────────────────────────────────
+
+    @property
+    def latest_gps(self) -> NavSatFix | None:
+        """Return the last cached GNSS message, regardless of age."""
+        reading = self._gps_reading
+        return reading[0] if reading is not None else None
+
+    @latest_gps.setter
+    def latest_gps(self, msg: NavSatFix | None) -> None:
+        """Record the message and its receipt time together, or clear the cache."""
+        self._gps_reading = (msg, monotonic()) if msg is not None else None
+
+    @property
+    def fresh_gps(self) -> NavSatFix | None:
+        """Return the cached GNSS message only while arrivals are recent."""
+        reading = self._gps_reading
+        if reading is None or monotonic() - reading[1] > GNSS_STALENESS_LIMIT:
+            return None
+        return reading[0]
 
     def _on_gps(self, msg: NavSatFix) -> None:
         """Cache every GNSS message; refresh freshness only for a usable real fix.

@@ -107,7 +107,7 @@ class MapAuthoringViewModel:
             drop = self._edits.stage_drop(
                 name, row_id, row_role,
                 pose=(odom.pose.pose.position.x, odom.pose.pose.position.y) if odom else None,
-                is_sim=self._is_sim, gps=self._telemetry.latest_gps, row_action=self.row_action,
+                is_sim=self._is_sim, gps=self._telemetry.fresh_gps, row_action=self.row_action,
                 current_node=self._topo_vm.current_node,
                 selected_node=self._topo_vm.selected_node)
         except TopologyEditError as e:

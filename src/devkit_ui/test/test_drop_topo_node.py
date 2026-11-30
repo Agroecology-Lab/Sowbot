@@ -27,6 +27,20 @@ class TestDropTopoNode(unittest.TestCase):
         self.authoring = attach_authoring(self.node, temp_dir)
         self.node._topo_vm.update_doc(self.node._topo_doc)
 
+    def test_drop_omits_gps_metadata_when_cached_fix_expires(self) -> None:
+        """A cached position can no longer annotate a drop once the feed goes quiet."""
+        fix = SimpleNamespace(latitude=48.1, longitude=-3.2, status=SimpleNamespace(status=2))
+        self.node.telemetry.latest_gps = fix
+        self.node.telemetry.fresh_gps = fix
+        self.authoring.drop_node('FRESH', None)
+
+        self.node.telemetry.fresh_gps = None
+        self.authoring.drop_node('STALE', None)
+
+        saved = parse_topo_yaml(self.map_file)
+        self.assertEqual(saved.get_node('FRESH').meta['gps_lat'], 48.1)
+        self.assertNotIn('gps_lat', saved.get_node('STALE').meta)
+
     def test_missing_map_saves_node_and_defaults(self) -> None:
         """Verify a first drop saves the node, row metadata, and default navigation settings."""
         self.authoring.drop_node('new', 7, 'exit')

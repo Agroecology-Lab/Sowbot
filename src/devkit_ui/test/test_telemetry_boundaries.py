@@ -2,7 +2,7 @@
 import math
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import test_telemetry_services as fixtures
 
@@ -14,6 +14,25 @@ class TestTelemetryBoundaries(unittest.TestCase):
         self.service = fixtures.TelemetryDomainService(
             self.ros, is_sim=True, fake_gps_datum=fixtures.DATUM)
         self.sub = self.ros.subscriptions
+
+    def test_current_fix_expires_after_silence_and_recovers(self):
+        """Both real and fallback readings expire even when the simulator clock is paused."""
+        app = fixtures.TelemetryApplicationService(self.service)
+        vm = fixtures.TelemetryViewModel(app)
+        self.ros.node_time = 0.0
+        clock = self.enterContext(patch.object(fixtures.telemetry_module, 'monotonic'))
+        self.assertIsNone(vm.fresh_gps)
+
+        for topic in ('/gnss/fix_sim_shim', '/gnss/fix'):
+            with self.subTest(topic=topic):
+                message = fixtures.fix()
+                clock.return_value = 100.0
+                self.sub[topic](message)
+                clock.return_value = 105.0
+                self.assertIs(vm.fresh_gps, message)
+                clock.return_value = 105.001
+                self.assertIsNone(vm.fresh_gps)
+                self.assertIs(vm.gps, message)
 
     def test_shim_resumes_at_twenty_seconds_and_yields_to_a_new_real_fix(self):
         """A paused simulation must not freeze the fallback's yield window."""

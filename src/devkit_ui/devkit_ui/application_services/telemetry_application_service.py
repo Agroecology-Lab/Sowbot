@@ -39,6 +39,11 @@ class TelemetryApplicationService:
         return self._telemetry.latest_gps
 
     @property
+    def fresh_gps(self) -> NavSatFix | None:
+        """Return the latest GNSS message, or None if the feed has gone quiet."""
+        return self._telemetry.fresh_gps
+
+    @property
     def latest_battery(self) -> BatteryState | None:
         """Return the latest battery state, or None before any has arrived."""
         return self._telemetry.latest_battery
