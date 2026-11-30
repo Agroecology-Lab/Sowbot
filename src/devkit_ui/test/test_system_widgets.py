@@ -79,20 +79,42 @@ class TestGpsCard(unittest.TestCase):
             latitude=48.1, longitude=-3.2, altitude=12.34,
             status=SimpleNamespace(status=0), position_covariance=[0.0625] * 9,
         )
+        nan, inf = float('nan'), float('inf')
+        for coordinates in (None, (nan, -3.2), (inf, -3.2), (-inf, -3.2), (48.1, nan), (48.1, inf), (48.1, -inf)):
+            with self.subTest(coordinates=coordinates):
+                self.map.reset_mock()
+                self.telemetry.fresh_gps = fix
+                self.card.refresh()
+                marker = self.map.marker.return_value
+
+                if coordinates is None:
+                    self.telemetry.fresh_gps = None
+                else:
+                    lat, lon = coordinates
+                    self.telemetry.fresh_gps = SimpleNamespace(**(vars(fix) | {'latitude': lat, 'longitude': lon}))
+                self.card.refresh()
+                self.assertEqual(self.card._status.text, 'NO FIX')
+                self.map.remove_layer.assert_called_once_with(marker)
+                self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
+                self.map.set_center.assert_called_once_with((48.1, -3.2))
+
+        self.map.marker.reset_mock()
         self.telemetry.fresh_gps = fix
         self.card.refresh()
         self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
-
-        self.telemetry.fresh_gps = None
-        self.card.refresh()
-        self.assertEqual(self.card._status.text, 'NO FIX')
-        self.map.remove_layer.assert_called_once_with(self.map.marker.return_value)
-        self.map.set_center.assert_called_once_with((48.1, -3.2))
-
-        self.telemetry.fresh_gps = fix
-        self.card.refresh()
-        self.assertEqual(self.map.marker.call_count, 2)
         self.assertTrue(self.card._status.text.startswith('FIX'))
+
+    def test_new_fix_moves_existing_marker_and_recenters_map(self):
+        for lat, lon in ((48.1, -3.2), (48.2, -3.3)):
+            self.telemetry.fresh_gps = SimpleNamespace(
+                latitude=lat, longitude=lon, altitude=12.34,
+                status=SimpleNamespace(status=0), position_covariance=[0.0625] * 9,
+            )
+            self.card.refresh()
+
+        self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
+        self.map.marker.return_value.move.assert_called_once_with(48.2, -3.3)
+        self.map.set_center.assert_called_with((48.2, -3.3))
 
     def test_fix_labels_colours_coordinates_and_covariance_conversion(self):
         for code, label, colour in (
@@ -114,7 +136,6 @@ class TestGpsCard(unittest.TestCase):
                     position_covariance=[0.0625] + [0] * 8,
                 )
                 self.card.refresh()
-                self.map.set_center.assert_called_with((48.1, -3.2))
                 self.assertEqual(
                     self.card._status.text, f'{label}  48.100000, -3.200000  alt=12.3m  σ=0.25m'
                 )
