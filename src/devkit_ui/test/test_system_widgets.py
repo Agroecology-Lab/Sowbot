@@ -97,11 +97,12 @@ class TestGpsCard(unittest.TestCase):
     def test_fix_labels_colours_coordinates_and_covariance_conversion(self):
         for code, label, colour in (
             (-1, 'NO FIX', '#cf222e'),
-            (0, 'AUTONOMOUS', '#cf222e'),
-            (1, 'SBAS', '#9a6700'),
-            (2, 'DGNSS', '#9a6700'),
-            (4, 'RTK FLOAT', '#9a6700'),
-            (5, 'RTK FIXED', '#1a7f37'),
+            (0, 'FIX', '#9a6700'),
+            (1, 'DGPS / RTK FLOAT', '#9a6700'),
+            (2, 'RTK FIXED', '#1a7f37'),
+            # Raw MAVLink values are not NavSatStatus codes.
+            (4, '4', '#9a6700'),
+            (5, '5', '#9a6700'),
             (99, '99', '#9a6700'),
         ):
             with self.subTest(code=code):

@@ -5,8 +5,8 @@ from nicegui import ui
 from devkit_ui.constants import FIELD27_BOUNDS, FIELD27_CENTER
 from devkit_ui.view_models.telemetry_view_model import TelemetryViewModel
 
-# NavSatStatus values. The MAVLink bridge and the rtk shim send RTK float as 1 and RTK fixed as 2.
-_FIX_LABELS = {-1: 'NO FIX', 0: 'FIX', 1: 'RTK FLOAT', 2: 'RTK FIXED'}
+# NavSatStatus values. The MAVLink bridge maps both DGPS and RTK float to status 1.
+_FIX_LABELS = {-1: 'NO FIX', 0: 'FIX', 1: 'DGPS / RTK FLOAT', 2: 'RTK FIXED'}
 
 
 class GpsCard(ui.card):
