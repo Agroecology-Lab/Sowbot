@@ -25,7 +25,7 @@ class DropNodeCard(ui.card):
                  """
         super().__init__()
 
-        self.classes('w-full')
+        self.classes('flex-1')
 
         with self:
             with ui.row().classes('items-baseline gap-2 mb-2'):

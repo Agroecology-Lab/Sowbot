@@ -40,17 +40,19 @@ class PlanPage(ui.column):
         self.classes('w-full gap-0')
         with self:
             state = plan_vm.open_page()
-            with ui.column().classes('w-full gap-3 mb-3'):
-                boundary = BoundaryMapCard(state, gps)
-                controls = PlanControlsCard(state, plan_vm, obstacle_vm, boundary.map)
+            boundary = BoundaryMapCard(state, gps)
 
             async def delete_row(row_id: int) -> None:
                 """Ask for confirmation, then delete the row from the map."""
                 await confirm_delete_row(topo_vm, row_id, authoring.delete_row)
 
-            queue = mission_vm.new_queue()
-            with MissionQueueCard(queue, plan_vm, mission_vm, delete_row) as queue_card:
-                ui.separator().classes('my-3')
-                MissionStoreCard(mission_vm, queue, queue_card.set_run_enabled)
+            # Planner controls on the left, mission blocks on the right, both under the map.
+            with ui.row().classes('w-full gap-3 items-start mt-3 no-wrap'):
+                controls = PlanControlsCard(state, plan_vm, obstacle_vm, boundary.map)
+                with ui.column().classes('flex-1 gap-3').style('min-width:0'):
+                    queue = mission_vm.new_queue()
+                    with MissionQueueCard(queue, plan_vm, mission_vm, delete_row) as queue_card:
+                        ui.separator().classes('my-3')
+                        MissionStoreCard(mission_vm, queue, queue_card.set_run_enabled)
 
             attach_mission_obstacle_panel(controls.draw_handle)
