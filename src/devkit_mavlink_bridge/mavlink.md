@@ -144,7 +144,7 @@ With no endpoint set the bridge does not start and FusionCore runs. FusionCore p
 - EKF3 is the localiser. Nav2 reads `/fc/odom` (`nav2_params.yaml`).
 - With the bridge running, FusionCore is not launched. `_fusioncore_node()` in `devkit.launch.py` and `fusioncore.yaml` are only used when no endpoint is set. The sim stack (`sowbot_sim.launch.py`) still runs it.
 - With the bridge running, nothing publishes `/fusion/odom`, so the UI loses fused odometry on that path. A relay the other way needs the bridge's unknown covariance handled first.
-- The UI subscribes to `/gnss/fix`, `/fusion/odom`, `/odom` and `/odometry/global` and not to any `fc/*` topic. The bridge publishes none of them, so the UI has no position on this path and saving a topology row fails with no GPS fix. Relay `fc/gps1/fix` or `fc/ekf_fix` onto `/gnss/fix` (and settle its covariance) before using map authoring with the bridge.
+- The UI subscribes to `/gnss/fix`, `/fusion/odom`, `/odom` and `/odometry/global` and not to any `fc/*` topic. `gnss_relay_node` (started by `mavlink_bridge.launch.py`) republishes the first usable fix from `fc/ekf_fix`, `fc/gps1/fix`, `fc/gps2/fix` onto `/gnss/fix`. Usable means a fix status, finite and not (0, 0), received within 2 s. It publishes nothing otherwise. Covariance is passed through as the bridge sets it: unknown (zeros) for `fc/ekf_fix`.
 - `manage.py` skips the `fusioncore.yaml` lever-arm check on this path. Set the antenna offsets on the flight controller.
 - The bridge and the ESP32/Lizard `devkit_driver` both subscribe to `cmd_vel`. When the bridge runs, `devkit.launch.py` passes `handle_cmd_vel:=false` to the driver, so only the bridge acts on it.
 

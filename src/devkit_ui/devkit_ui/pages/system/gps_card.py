@@ -1,9 +1,12 @@
+import math
+
 from nicegui import ui
 
 from devkit_ui.constants import FIELD27_BOUNDS, FIELD27_CENTER
 from devkit_ui.view_models.telemetry_view_model import TelemetryViewModel
 
-_FIX_LABELS = {-1: 'NO FIX', 0: 'AUTONOMOUS', 1: 'SBAS', 2: 'DGNSS', 4: 'RTK FLOAT', 5: 'RTK FIXED'}
+# NavSatStatus values. The MAVLink bridge and the rtk shim send RTK float as 1 and RTK fixed as 2.
+_FIX_LABELS = {-1: 'NO FIX', 0: 'FIX', 1: 'RTK FLOAT', 2: 'RTK FIXED'}
 
 
 class GpsCard(ui.card):
@@ -29,7 +32,9 @@ class GpsCard(ui.card):
     def refresh(self) -> None:
         """Refresh the map marker and GPS details, keeping the display when no message exists."""
         gps = self._telemetry_vm.gps
-        if gps is None:
+        if gps is None or not (math.isfinite(gps.latitude) and math.isfinite(gps.longitude)):
+            self._status.set_text('NO FIX')
+            self._status.style('color:#cf222e')
             return
         lat, lon = gps.latitude, gps.longitude
         self._leaflet.set_center((lat, lon))
@@ -41,5 +46,5 @@ class GpsCard(ui.card):
             f'{lat:.6f}, {lon:.6f}  '
             f'alt={gps.altitude:.1f}m  '
             f'σ={cov**0.5:.2f}m')
-        colour = '#1a7f37' if code == 5 else '#9a6700' if code >= 1 else '#cf222e'
+        colour = '#1a7f37' if code == 2 else '#9a6700' if code >= 0 else '#cf222e'
         self._status.style(f'color:{colour}')

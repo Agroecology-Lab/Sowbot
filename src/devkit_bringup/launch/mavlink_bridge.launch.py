@@ -54,4 +54,11 @@ def generate_launch_description():
             output='screen',
             parameters=[parameters],
         ),
+        # fc/* -> /gnss/fix for the UI and map anchoring (EKF3, else GPS1, else GPS2).
+        Node(
+            package='devkit_mavlink_bridge',
+            executable='gnss_relay_node',
+            name='gnss_relay',
+            output='screen',
+        ),
     ])
