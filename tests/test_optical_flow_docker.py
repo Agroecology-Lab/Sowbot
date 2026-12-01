@@ -135,7 +135,8 @@ def docker_instructions():
     source = '\n'.join(line for line in (ROOT / 'docker/Dockerfile').read_text().splitlines()
                        if not line.lstrip().startswith('#'))
     return [line.strip() for line in re.sub(r'\\\n', ' ', source).splitlines()
-            if line.strip()] 
+            if line.strip()
+]
 
 
 def shell_command(instruction):
