@@ -25,29 +25,23 @@ class PlanPage(ui.column):
     def __init__(self, plan_vm: PlanViewModel, mission_vm: MissionViewModel,
                  obstacle_vm: ObstacleViewModel, topo_vm: TopologyViewModel,
                  authoring: MapAuthoringViewModel, gps: tuple[float, float] | None) -> None:
-        """Compose the Plan page from its cards, with state of its own for this browser session.
-
-        Parameters:
-            plan_vm (PlanViewModel): Plans, imports, saves and repairs rows, and opens the page state.
-            mission_vm (MissionViewModel): The saved missions, this session's mission queue, and
-                running or cancelling a mission.
-            obstacle_vm (ObstacleViewModel): The obstacles drawn on the map and planned around.
-            topo_vm (TopologyViewModel): Names the nodes of a row before it is deleted.
-            authoring (MapAuthoringViewModel): Deletes a confirmed row from the map.
-            gps (tuple[float, float] | None): The robot's (lat, lon) to centre the map on, or None.
-        """
+        """Compose the Plan page from cards with state isolated per browser session."""
         super().__init__()
         self.classes('w-full gap-0')
         with self:
             state = plan_vm.open_page()
+
+            # The map and its planner controls share one top row and one map instance.
             with ui.row().classes('w-full gap-3 items-start mb-3'):
                 boundary = BoundaryMapCard(state, gps)
+
+                async def delete_row(row_id: int) -> None:
+                    """Ask for confirmation, then delete the row from the map."""
+                    await confirm_delete_row(topo_vm, row_id, authoring.delete_row)
+
                 controls = PlanControlsCard(state, plan_vm, obstacle_vm, boundary.map)
 
-            async def delete_row(row_id: int) -> None:
-                """Ask for confirmation, then delete the row from the map."""
-                await confirm_delete_row(topo_vm, row_id, authoring.delete_row)
-
+            # Build the queue for this page session, and place the store inside the queue card.
             queue = mission_vm.new_queue()
             with MissionQueueCard(queue, plan_vm, mission_vm, delete_row) as queue_card:
                 ui.separator().classes('my-3')

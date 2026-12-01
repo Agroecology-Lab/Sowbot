@@ -46,23 +46,10 @@ class NavPage(ui.column):
             # a command.
             ui.context.client.on_disconnect(run_vm.release_joystick)
 
-            with ui.row().classes('w-full gap-3 items-stretch'):
-                with ui.column().classes('flex-1 gap-3').style('min-width:0'):
-                    with ui.row().classes('w-full gap-3 items-stretch'):
-                        JoystickControlCard(global_vm=global_vm, run_vm=run_vm)
-                        NodeMapCard(topo_vm=topo_vm, pose_state=run_vm.node_map)
-
-                    with ui.row().classes('w-full gap-3 items-start'):
-                        TrackCard(state=run_vm.track,
-                                  on_start=authoring.start_track, on_stop=authoring.stop_track)
-                        DropNodeCard(state=run_vm.drop_node, topo_vm=topo_vm,
-                                     on_drop=authoring.drop_node,
-                                     on_row_action=authoring.set_row_action)
-                        RowDiscoveryCard(state=run_vm.discovery,
-                                         on_start=run_vm.start_discovery,
-                                         on_stop=run_vm.stop_discovery)
-                        # OBSTACLE: Mark Obstacle card next to Drop Node
-                        attach_nav_card(obstacle_vm)
+            with ui.column().classes('w-full gap-3').style('min-width:0'):
+                with ui.row().classes('w-full gap-3 items-stretch'):
+                    JoystickControlCard(global_vm=global_vm, run_vm=run_vm)
+                    NodeMapCard(topo_vm=topo_vm, pose_state=run_vm.node_map)
 
                 self._sidebar = NavigationSidebar(
                     global_store=global_vm,
@@ -74,6 +61,18 @@ class NavPage(ui.column):
                         topo_vm, topo_vm.selected_node, authoring.delete_node),
                     on_select=topo_vm.set_selected_node,
                 )
+
+                with ui.row().classes('w-full gap-3 items-start'):
+                    TrackCard(state=run_vm.track,
+                              on_start=authoring.start_track, on_stop=authoring.stop_track)
+                    DropNodeCard(state=run_vm.drop_node, topo_vm=topo_vm,
+                                 on_drop=authoring.drop_node,
+                                 on_row_action=authoring.set_row_action)
+                    RowDiscoveryCard(state=run_vm.discovery,
+                                     on_start=run_vm.start_discovery,
+                                     on_stop=run_vm.stop_discovery)
+                    # OBSTACLE: Mark Obstacle card next to Drop Node
+                    attach_nav_card(obstacle_vm)
 
             ui.timer(0.2, self._refresh)
 

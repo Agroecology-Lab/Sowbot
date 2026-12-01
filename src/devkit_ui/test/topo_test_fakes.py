@@ -84,7 +84,7 @@ def attach_authoring(node, maps_dir, *, is_sim=True):
     attach_topology(node, maps_dir)
     node._run_vm = RunViewModel(Mock())
     node.telemetry = SimpleNamespace(
-        latest_gps=None,
+        fresh_gps=None,
         latest_odom=SimpleNamespace(pose=SimpleNamespace(
             pose=SimpleNamespace(position=SimpleNamespace(x=1.234, y=5.678)))))
     node.create_timer = Mock()

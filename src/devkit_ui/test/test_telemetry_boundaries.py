@@ -2,7 +2,7 @@
 import math
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import test_telemetry_services as fixtures
 
@@ -14,6 +14,59 @@ class TestTelemetryBoundaries(unittest.TestCase):
         self.service = fixtures.TelemetryDomainService(
             self.ros, is_sim=True, fake_gps_datum=fixtures.DATUM)
         self.sub = self.ros.subscriptions
+
+    def test_current_fix_expires_after_silence_and_recovers(self):
+        """Both real and fallback readings expire even when the simulator clock is paused."""
+        app = fixtures.TelemetryApplicationService(self.service)
+        vm = fixtures.TelemetryViewModel(app)
+        self.ros.node_time = 0.0
+        clock = self.enterContext(patch.object(fixtures.telemetry_module, 'monotonic'))
+        self.assertIsNone(vm.fresh_gps)
+
+        for topic in ('/gnss/fix_sim_shim', '/gnss/fix'):
+            with self.subTest(topic=topic):
+                message = fixtures.fix()
+                clock.return_value = 100.0
+                self.sub[topic](message)
+                clock.return_value = 105.0
+                self.assertIs(vm.fresh_gps, message)
+                clock.return_value = 105.001
+                self.assertIsNone(vm.fresh_gps)
+                self.assertIs(vm.gps, message)
+
+    def test_suppressed_shim_does_not_renew_expiring_reading(self):
+        """An ignored shim message cannot refresh the real fix shown by the UI."""
+        clock = self.enterContext(patch.object(fixtures.telemetry_module, 'monotonic'))
+        app = fixtures.TelemetryApplicationService(self.service)
+        real = fixtures.fix()
+        clock.return_value = 100.0
+        self.sub['/gnss/fix'](real)
+
+        self.ros.wall = clock.return_value = 104.0
+        self.sub['/gnss/fix_sim_shim'](fixtures.fix(lat=49.0))
+        self.assertIs(app.fresh_gps, real)
+
+        self.ros.wall = clock.return_value = 105.001
+        self.assertIsNone(app.fresh_gps)
+        self.assertIs(app.latest_gps, real)
+
+        new_real = fixtures.fix(lat=50.0)
+        self.sub['/gnss/fix'](new_real)
+        self.ros.wall = clock.return_value = 109.0
+        self.assertIs(app.fresh_gps, new_real)
+
+    def test_clearing_the_cache_removes_both_gps_readings(self):
+        """Clearing a current reading clears both the cached and fresh views."""
+        clock = self.enterContext(patch.object(fixtures.telemetry_module, 'monotonic', return_value=100.0))
+        vm = fixtures.TelemetryViewModel(fixtures.TelemetryApplicationService(self.service))
+        real = fixtures.fix()
+        self.sub['/gnss/fix'](real)
+        self.assertIs(vm.fresh_gps, real)
+
+        self.service.latest_gps = None
+        clock.return_value = 101.0
+        self.assertIsNone(vm.gps)
+        self.assertIsNone(vm.fresh_gps)
 
     def test_shim_resumes_at_twenty_seconds_and_yields_to_a_new_real_fix(self):
         """A paused simulation must not freeze the fallback's yield window."""

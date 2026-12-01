@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import runpy
 import sys
 import unittest
 from pathlib import Path
@@ -9,6 +10,8 @@ from types import ModuleType
 from unittest.mock import patch
 
 LAUNCH_FILE = Path(__file__).parents[1] / 'src' / 'devkit_bringup' / 'launch' / 'devkit.launch.py'
+BRIDGE_LAUNCH_FILE = LAUNCH_FILE.with_name('mavlink_bridge.launch.py')
+BRIDGE_SETUP_FILE = LAUNCH_FILE.parents[2] / 'devkit_mavlink_bridge' / 'setup.py'
 ENV_KEYS = ('MAVLINK_ENDPOINT', 'NTRIP_ENABLED', 'MAP_ORIGIN_LAT', 'MAP_ORIGIN_LON', 'MAP_YAW_DEG',
             'GPS_PORT_ROVER', 'GPS_PORT_ROVER1', 'MCU_PORT', 'TMAP2_FILE')
 
@@ -27,7 +30,8 @@ def _stub_modules() -> dict[str, ModuleType]:
                            'SetEnvironmentVariable', 'TimerAction', 'RegisterEventHandler', 'OpaqueFunction'],
         'launch.conditions': ['IfCondition', 'UnlessCondition'],
         'launch.launch_description_sources': ['PythonLaunchDescriptionSource'],
-        'launch.substitutions': ['LaunchConfiguration', 'PythonExpression', 'PathJoinSubstitution'],
+        'launch.substitutions': ['EnvironmentVariable', 'LaunchConfiguration', 'PythonExpression',
+                                 'PathJoinSubstitution'],
         'launch_ros.actions': ['Node'],
         'launch_ros.parameter_descriptions': ['ParameterValue'],
     }
@@ -59,11 +63,11 @@ def _walk(item):
         yield from _walk(list(item.values()))
 
 
-def _description(**env):
+def _description(launch_file=LAUNCH_FILE, **env):
     """Return the launch description built with the given environment."""
     with patch.dict(os.environ, {key: '' for key in ENV_KEYS}), patch.dict(os.environ, env):
         with patch.dict(sys.modules, _stub_modules()):
-            spec = importlib.util.spec_from_file_location('devkit_launch_under_test', LAUNCH_FILE)
+            spec = importlib.util.spec_from_file_location('devkit_launch_under_test', launch_file)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return module.generate_launch_description()
@@ -100,6 +104,21 @@ def _bridge_group(description):
 
 
 class TestMavlinkBridgeInclude(unittest.TestCase):
+    def test_bridge_launch_starts_the_installed_gnss_relay(self):
+        """The bridge launch must start one relay whose executable is installed by the package."""
+        description = _description(BRIDGE_LAUNCH_FILE)
+        (relay,) = _nodes(description, package='devkit_mavlink_bridge', name='gnss_relay')
+        self.assertNotIn('condition', relay.kwargs)
+        bridge = _nodes(description, package='devkit_mavlink_bridge', executable='mavlink_bridge_node')
+        self.assertEqual(len(bridge), 1)
+
+        with patch('setuptools.setup') as setup:
+            runpy.run_path(str(BRIDGE_SETUP_FILE))
+
+        scripts = setup.call_args.kwargs['entry_points']['console_scripts']
+        target = 'devkit_mavlink_bridge.gnss_relay_node:main'
+        self.assertIn(f'{relay.kwargs["executable"]} = {target}', scripts)
+
     def test_bridge_is_included_with_an_endpoint(self):
         """Verify MAVLINK_ENDPOINT includes mavlink_bridge.launch.py."""
         for endpoint in ('/dev/ttyACM2', '" /dev/ttyACM2 "'):

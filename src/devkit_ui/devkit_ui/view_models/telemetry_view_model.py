@@ -43,6 +43,11 @@ class TelemetryViewModel:
         return self._app_service.latest_gps
 
     @property
+    def fresh_gps(self) -> NavSatFix | None:
+        """Return the latest GNSS message, or None if the feed has gone quiet."""
+        return self._app_service.fresh_gps
+
+    @property
     def battery_text(self) -> str:
         """Return the battery level and voltage for display, or a dash without data."""
         battery = self._app_service.latest_battery

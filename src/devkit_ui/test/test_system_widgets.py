@@ -61,7 +61,7 @@ class TestGpsCard(unittest.TestCase):
         self.leaflet = self.enterContext(
             patch.object(fake_ui, 'leaflet', return_value=self.map, create=True)
         )
-        self.telemetry = SimpleNamespace(gps=None)
+        self.telemetry = SimpleNamespace(fresh_gps=None)
         self.card = GpsCard(self.telemetry)
 
     def test_initial_map_uses_field_extent_and_refresh_timer(self):
@@ -69,30 +69,76 @@ class TestGpsCard(unittest.TestCase):
         self.map.run_map_method.assert_called_once_with(
             'fitBounds', [[48.0031957, 3.6612233], [48.0060043, 3.6675767]]
         )
-        self.map.marker.assert_called_once_with(latlng=self.map.center)
+        self.map.marker.assert_not_called()
         self.assertEqual(
             [(t.interval, t.callback) for t in fake_ui.timers], [(2.0, self.card.refresh)]
         )
 
-    def test_no_gps_preserves_existing_display(self):
-        self.card._status.set_text('last fix')
+    def test_refresh_without_a_reading_does_not_create_or_remove_a_marker(self):
         self.card.refresh()
-        self.assertEqual(self.card._status.text, 'last fix')
+        self.card.refresh()
+
+        self.assertEqual(self.card._status.text, 'NO FIX')
+        self.assertEqual(self.card._status.styles[-1], 'color:#cf222e')
+        self.map.marker.assert_not_called()
+        self.map.remove_layer.assert_not_called()
         self.map.set_center.assert_not_called()
-        self.map.marker.return_value.move.assert_not_called()
+
+    def test_expired_gps_clears_marker_and_status_until_fix_returns(self):
+        fix = SimpleNamespace(
+            latitude=48.1, longitude=-3.2, altitude=12.34,
+            status=SimpleNamespace(status=0), position_covariance=[0.0625] * 9,
+        )
+        nan, inf = float('nan'), float('inf')
+        for coordinates in (None, (nan, -3.2), (inf, -3.2), (-inf, -3.2), (48.1, nan), (48.1, inf), (48.1, -inf)):
+            with self.subTest(coordinates=coordinates):
+                self.map.reset_mock()
+                self.telemetry.fresh_gps = fix
+                self.card.refresh()
+                marker = self.map.marker.return_value
+
+                if coordinates is None:
+                    self.telemetry.fresh_gps = None
+                else:
+                    lat, lon = coordinates
+                    self.telemetry.fresh_gps = SimpleNamespace(**(vars(fix) | {'latitude': lat, 'longitude': lon}))
+                self.card.refresh()
+                self.assertEqual(self.card._status.text, 'NO FIX')
+                self.map.remove_layer.assert_called_once_with(marker)
+                self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
+                self.map.set_center.assert_called_once_with((48.1, -3.2))
+
+        self.map.marker.reset_mock()
+        self.telemetry.fresh_gps = fix
+        self.card.refresh()
+        self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
+        self.assertTrue(self.card._status.text.startswith('FIX'))
+
+    def test_new_fix_moves_existing_marker_and_recenters_map(self):
+        for lat, lon in ((48.1, -3.2), (48.2, -3.3)):
+            self.telemetry.fresh_gps = SimpleNamespace(
+                latitude=lat, longitude=lon, altitude=12.34,
+                status=SimpleNamespace(status=0), position_covariance=[0.0625] * 9,
+            )
+            self.card.refresh()
+
+        self.map.marker.assert_called_once_with(latlng=(48.1, -3.2))
+        self.map.marker.return_value.move.assert_called_once_with(48.2, -3.3)
+        self.map.set_center.assert_called_with((48.2, -3.3))
 
     def test_fix_labels_colours_coordinates_and_covariance_conversion(self):
         for code, label, colour in (
             (-1, 'NO FIX', '#cf222e'),
-            (0, 'AUTONOMOUS', '#cf222e'),
-            (1, 'SBAS', '#9a6700'),
-            (2, 'DGNSS', '#9a6700'),
-            (4, 'RTK FLOAT', '#9a6700'),
-            (5, 'RTK FIXED', '#1a7f37'),
+            (0, 'FIX', '#9a6700'),
+            (1, 'DGPS / RTK FLOAT', '#9a6700'),
+            (2, 'RTK FIXED', '#1a7f37'),
+            # Raw MAVLink values are not NavSatStatus codes.
+            (4, '4', '#9a6700'),
+            (5, '5', '#9a6700'),
             (99, '99', '#9a6700'),
         ):
             with self.subTest(code=code):
-                self.telemetry.gps = SimpleNamespace(
+                self.telemetry.fresh_gps = SimpleNamespace(
                     latitude=48.1,
                     longitude=-3.2,
                     altitude=12.34,
@@ -100,8 +146,6 @@ class TestGpsCard(unittest.TestCase):
                     position_covariance=[0.0625] + [0] * 8,
                 )
                 self.card.refresh()
-                self.map.set_center.assert_called_with((48.1, -3.2))
-                self.map.marker.return_value.move.assert_called_with(48.1, -3.2)
                 self.assertEqual(
                     self.card._status.text, f'{label}  48.100000, -3.200000  alt=12.3m  σ=0.25m'
                 )

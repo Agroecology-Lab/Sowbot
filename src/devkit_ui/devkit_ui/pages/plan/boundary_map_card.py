@@ -20,7 +20,7 @@ class BoundaryMapCard(ui.card):
                 fit the whole field extent.
         """
         super().__init__()
-        self.classes('flex-1').style('padding:10px;min-width:0')
+        self.classes('w-full').style('padding:10px;min-width:0')
         self._state = state
         self._markers: list = []
         self._polygon = None

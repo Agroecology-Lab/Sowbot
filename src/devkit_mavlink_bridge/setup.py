@@ -27,6 +27,7 @@ setup(
         'console_scripts': [
             # FORMAT: 'executable_name = package_name.file_name:main_function'
             'mavlink_bridge_node = devkit_mavlink_bridge.mavlink_bridge_node:main',
+            'gnss_relay_node = devkit_mavlink_bridge.gnss_relay_node:main',
         ],
     },
 )
