@@ -37,14 +37,20 @@ pip() { printf '%s\n' "$@" > pip.args; return "$PIP_STATUS"; }
 
 
 def test_optical_flow_layers_precede_workspace_build(docker_instructions):
-    """Dependencies and source must exist before rosdep and colcon run."""
+    """Dependencies and source must exist before rosdep and all colcon builds run."""
     dependencies = run_instruction(docker_instructions, 'pmw3901')
     clone = run_instruction(docker_instructions, DRIVER_URL)
     rosdep = run_instruction(docker_instructions, 'rosdep install')
-    colcon = run_instruction(docker_instructions, 'colcon build')
+    colcon_commands = [
+        shell_command(line) for line in docker_instructions
+        if line.startswith('RUN ') and 'colcon build' in line
+    ]
     commands = [shell_command(line) for line in docker_instructions if line.startswith('RUN ')]
+    assert colcon_commands
     assert commands.index(dependencies) < commands.index(clone)
-    assert commands.index(clone) < commands.index(rosdep) < commands.index(colcon)
+    assert commands.index(clone) < commands.index(rosdep)
+    for colcon in colcon_commands:
+        assert commands.index(rosdep) < commands.index(colcon)
 
 
 def test_driver_clone_is_not_patched(docker_instructions):
@@ -129,7 +135,7 @@ def docker_instructions():
     source = '\n'.join(line for line in (ROOT / 'docker/Dockerfile').read_text().splitlines()
                        if not line.lstrip().startswith('#'))
     return [line.strip() for line in re.sub(r'\\\n', ' ', source).splitlines()
-            if line.strip()]
+            if line.strip()] 
 
 
 def shell_command(instruction):
