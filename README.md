@@ -216,6 +216,14 @@ cp ntrip_secrets.yaml.template ntrip_secrets.yaml
 ```
 Edit the secrets if not using [Centipede](https://www.centipede-rtk.org/the-centipede-rtk-network)
 
+**For Mavproxy**
+
+```apt install python3-pip
+pip install MAVProxy --break-system-packages
+mavproxy.py --master=/dev/serial/by-id/usb-ArduPilot_NxtPX4v2_EMM_21002A001951333532343434-if00
+```
+
+
 
 #### Linux
 
