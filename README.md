@@ -210,6 +210,11 @@ Without it, anyone on the robot's network can drive it.
 Basic auth is not encrypted, so also keep the robot's Wi-Fi private.
 The container runs privileged on the host network.
 
+**For NTRIP**
+```cd src/devkit_bringup/config
+cp ntrip_secrets.yaml.template ntrip_secrets.yaml
+```
+Edit the secrets if not using [Centipede](https://www.centipede-rtk.org/the-centipede-rtk-network)
 
 
 #### Linux
