@@ -7,8 +7,8 @@
 #
 ntrip_client_node:
   ros__parameters:
-    host: ""           # NTRIP caster hostname or IP, e.g. "ntrip.example.com"
+    host: "crtk.net"   # NTRIP caster hostname or IP (Centipede-RTK)
     port: 2101         # NTRIP caster port (standard is 2101)
-    mountpoint: ""     # Mountpoint name, e.g. "MOUNTPOINT0"
+    mountpoint: "DING"  # Fixed-position base. Not NEAR: the bridge sends no GGA
     authenticate: true
     rtcm_message_package: rtcm_msgs  # Must match ublox_dgnss expectation
