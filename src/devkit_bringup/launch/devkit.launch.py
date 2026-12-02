@@ -503,7 +503,7 @@ def generate_launch_description():
         # Requires: sudo apt install ros-jazzy-ntrip-client
         *([Node(
             package='ntrip_client',
-            executable='ntrip_client_node',
+            executable='ntrip_ros.py',
             name='ntrip_client_node',
             parameters=[ntrip_config, ntrip_secrets],
             output='screen',

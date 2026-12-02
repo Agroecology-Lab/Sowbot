@@ -239,6 +239,7 @@ class TestNtripGate(unittest.TestCase):
         """Credentials created in the source tree override the installed public defaults."""
         (node,) = _nodes(_description(MAVLINK_ENDPOINT='/dev/ttyACM2', NTRIP_ENABLED='true'),
                          package='ntrip_client')
+        self.assertEqual(node.kwargs['executable'], 'ntrip_ros.py')
         self.assertEqual(node.kwargs['name'], 'ntrip_client_node')
         self.assertEqual(node.kwargs['parameters'], [
             '/share/devkit_bringup/config/ntrip.yaml',
