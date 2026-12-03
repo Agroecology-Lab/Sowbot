@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from devkit_ui.domain_services.drive_domain_service import DriveDomainService
+    from devkit_ui.domain_services.drive_domain_service import DriveDomainService, FcResult
 
 
 class DriveApplicationService:
@@ -19,12 +19,32 @@ class DriveApplicationService:
         """Store the domain service used to publish drive commands and track the confirmed estop."""
         self._drive = drive_service
         self._soft_estop_active = False
+        self._fc_status = ''
         drive_service.register_soft_estop_state_callback(self._on_soft_estop_state)
 
     @property
     def soft_estop_active(self) -> bool:
         """Return the soft estop state the driver last confirmed, False before any confirmation."""
         return self._soft_estop_active
+
+    @property
+    def fc_status(self) -> str:
+        """Return the outcome of the last arm or disarm request, empty before any."""
+        return self._fc_status
+
+    def arm(self) -> None:
+        """Request GUIDED then arm; the outcome appears in fc_status."""
+        self._fc_status = 'arming...'
+        self._drive.arm(self._on_fc_result)
+
+    def disarm(self) -> None:
+        """Request a disarm; the outcome appears in fc_status."""
+        self._fc_status = 'disarming...'
+        self._drive.disarm(self._on_fc_result)
+
+    def _on_fc_result(self, result: FcResult) -> None:
+        """Store the outcome of an arm or disarm request."""
+        self._fc_status = result.message if result.success else f'FAILED - {result.message}'
 
     def move_joystick(self, x: float, y: float) -> None:
         """Publish forward speed x (m/s) and negated turn y (rad/s).

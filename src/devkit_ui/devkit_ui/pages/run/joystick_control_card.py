@@ -19,7 +19,7 @@ class JoystickControlCard(ui.card):
         Initialize the joystick control card with its state and control callbacks.
 
         Parameters:
-            global_vm (GlobalViewModel): Global application state containing the emergency-stop status.
+            global_vm (GlobalViewModel): Global application state; its arm and disarm requests drive the flight controller buttons.
             run_vm (RunViewModel): Run view model containing the joystick state and controls.
         """
 
@@ -55,18 +55,15 @@ class JoystickControlCard(ui.card):
                 ui.timer(0.1, run_vm.repeat_joystick)
 
                 with ui.column().classes('gap-3 items-center'):
-                    # Emergency stop
-                    self.estop_btn = ui.button(
-                        on_click=lambda _: global_vm.toggle_estop()
-                    ).props('outline no-caps').classes('estop-btn')
-
-                    def sync_estop_state(is_active: bool) -> str:
-                        self.estop_btn.props(f'color={"negative" if is_active else "primary"}')
-                        return 'STOPPED' if is_active else 'E-Stop'
-
-                    self.estop_btn.bind_text_from(
-                        global_vm, 'soft_estop_active',
-                        backward=sync_estop_state
+                    # Flight controller arm and disarm, through the MAVLink bridge services
+                    self.arm_btn = ui.button(
+                        'Arm', on_click=lambda _: global_vm.arm()
+                    ).props('outline no-caps color=primary').classes('estop-btn')
+                    self.disarm_btn = ui.button(
+                        'Disarm', on_click=lambda _: global_vm.disarm()
+                    ).props('outline no-caps color=negative').classes('estop-btn')
+                    ui.label().bind_text_from(global_vm, 'fc_status').classes(
+                        'text-xs font-mono text-[#57606a] text-center max-w-[130px] whitespace-pre-line'
                     )
 
                     # Pose label

@@ -28,6 +28,8 @@ geometry_msgs = ModuleType('geometry_msgs.msg')
 geometry_msgs.Twist = FakeTwist
 std_msgs = ModuleType('std_msgs.msg')
 std_msgs.Bool = FakeBool
+std_srvs = ModuleType('std_srvs.srv')
+std_srvs.Trigger = type('Trigger', (), {'Request': staticmethod(lambda: SimpleNamespace())})
 rclpy_node = ModuleType('rclpy.node')
 rclpy_node.Node = type('Node', (), {})
 
@@ -36,10 +38,13 @@ with patch.dict(sys.modules, {
     'geometry_msgs.msg': geometry_msgs,
     'std_msgs': ModuleType('std_msgs'),
     'std_msgs.msg': std_msgs,
+    'std_srvs': ModuleType('std_srvs'),
+    'std_srvs.srv': std_srvs,
     'rclpy': ModuleType('rclpy'),
     'rclpy.node': rclpy_node,
 }):
     qos = importlib.import_module('devkit_ui.qos')
+    from devkit_ui.domain_services import drive_domain_service
     from devkit_ui.domain_services.drive_domain_service import DriveDomainService
     from devkit_ui.ros_gateway import RosGateway
 
@@ -51,6 +56,8 @@ class TestDriveServices(unittest.TestCase):
         self.velocity_publisher = Mock()
         self.estop_publisher = Mock()
         self.ros.create_publisher.side_effect = [self.velocity_publisher, self.estop_publisher]
+        self.clients = {}
+        self.ros.create_client.side_effect = lambda _type, name: self.clients.setdefault(name, Mock(name=name))
         self.domain = DriveDomainService(self.ros)
         self.app = DriveApplicationService(self.domain)
         self.run = RunViewModel(self.app)
@@ -356,3 +363,86 @@ class TestRosGateway(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FakeFuture:
+    def __init__(self, success, message):
+        """Hold a service reply that is already available."""
+        self._reply = SimpleNamespace(success=success, message=message)
+
+    def add_done_callback(self, callback):
+        """Run the callback immediately, as the reply has arrived."""
+        callback(self)
+
+    def result(self):
+        """Return the stored reply."""
+        return self._reply
+
+
+class TestArmDisarm(TestDriveServices):
+    def setUp(self):
+        """Make retries instant and let every fc service be reachable."""
+        super().setUp()
+        self.enterContext(patch.object(drive_domain_service.time, 'sleep'))
+        self.enterContext(patch.object(drive_domain_service.threading, 'Thread', self.run_inline))
+        for client in self.clients.values():
+            client.wait_for_service.return_value = True
+
+    @staticmethod
+    def run_inline(target, daemon=True):
+        """Return a thread stand-in that runs its target when started."""
+        return SimpleNamespace(start=target)
+
+    def reply(self, name, *replies):
+        """Queue replies for a service client."""
+        self.clients[name].call_async.side_effect = [FakeFuture(*r) for r in replies]
+
+    def test_clients_use_the_bridge_service_names(self):
+        """Verify the three bridge services are the ones the buttons call."""
+        self.assertEqual(set(self.clients), {'/fc/set_guided', '/fc/arm', '/fc/disarm'})
+
+    def test_arm_selects_guided_then_arms(self):
+        """Verify arm sends set_guided before arm and reports the arm reply."""
+        self.reply('/fc/set_guided', (True, 'set GUIDED sent'))
+        self.reply('/fc/arm', (True, 'arm sent'))
+        self.global_vm.arm()
+        self.clients['/fc/set_guided'].call_async.assert_called_once()
+        self.clients['/fc/arm'].call_async.assert_called_once()
+        self.assertEqual(self.global_vm.fc_status, 'arm: arm sent')
+
+    def test_arm_retries_while_the_controller_is_not_yet_in_guided(self):
+        """Verify the arm refusal caused by the lagging mode report is retried, then succeeds."""
+        self.reply('/fc/set_guided', (True, 'sent'))
+        self.reply('/fc/arm', (False, 'refused: flight controller is not in GUIDED'), (True, 'arm sent'))
+        self.global_vm.arm()
+        self.assertEqual(self.clients['/fc/arm'].call_async.call_count, 2)
+        self.assertEqual(self.global_vm.fc_status, 'arm: arm sent')
+
+    def test_arm_stops_on_any_other_refusal(self):
+        """Verify a refusal that is not about the mode is reported without retrying."""
+        self.reply('/fc/set_guided', (True, 'sent'))
+        self.reply('/fc/arm', (False, 'refused: a nonzero cmd_vel is current; stop the source first'))
+        self.global_vm.arm()
+        self.clients['/fc/arm'].call_async.assert_called_once()
+        self.assertTrue(self.global_vm.fc_status.startswith('FAILED - arm: refused: a nonzero'))
+
+    def test_arm_does_not_arm_when_set_guided_fails(self):
+        """Verify a refused set_guided stops the sequence before arm is called."""
+        self.reply('/fc/set_guided', (False, 'refused: allow_arm_from_ros is false'))
+        self.global_vm.arm()
+        self.clients['/fc/arm'].call_async.assert_not_called()
+        self.assertIn('allow_arm_from_ros', self.global_vm.fc_status)
+
+    def test_disarm_calls_only_the_disarm_service(self):
+        """Verify disarm needs neither set_guided nor arm."""
+        self.reply('/fc/disarm', (True, 'disarm sent'))
+        self.global_vm.disarm()
+        self.clients['/fc/set_guided'].call_async.assert_not_called()
+        self.clients['/fc/arm'].call_async.assert_not_called()
+        self.assertEqual(self.global_vm.fc_status, 'disarm: disarm sent')
+
+    def test_missing_bridge_is_reported(self):
+        """Verify an absent service is a failure message, not an exception."""
+        self.clients['/fc/disarm'].wait_for_service.return_value = False
+        self.global_vm.disarm()
+        self.assertTrue(self.global_vm.fc_status.startswith('FAILED - disarm: /fc service not available'))

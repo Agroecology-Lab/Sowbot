@@ -77,23 +77,26 @@ class TestJoystickControlCard(unittest.TestCase):
         self.assertEqual(self.app.move_joystick.call_count, 8)
         self.app.move_joystick.assert_called_with(0.0, 0.0)
 
-    def test_estop_button_follows_the_drivers_confirmation_not_the_click(self):
-        """Verify a click only requests a stop; text and color change when the driver confirms."""
-        self.assertEqual(self.card.estop_btn.text, 'E-Stop')
-        self.assertEqual(self.card.estop_btn.properties, 'color=primary')
+    def test_arm_and_disarm_buttons_replace_the_soft_estop_button(self):
+        """Verify the card offers Arm and Disarm, each calling its own request, and no e-stop button."""
+        self.assertIsNone(getattr(self.card, 'estop_btn', None))
+        self.assertEqual((self.card.arm_btn.text, self.card.disarm_btn.text), ('Arm', 'Disarm'))
+        self.assertIn('color=negative', self.card.disarm_btn.properties)
 
-        for confirmed, label, color in [(True, 'STOPPED', 'negative'), (False, 'E-Stop', 'primary')]:
-            with self.subTest(confirmed=confirmed):
-                before = self.global_vm.soft_estop_active
-                self.card.estop_btn.on_click(None)
-                self.app.toggle_estop.assert_called_with(before)
-                self.assertEqual(self.card.estop_btn.refresh_binding(), 'STOPPED' if before else 'E-Stop')
+        self.card.arm_btn.on_click(None)
+        self.app.arm.assert_called_once_with()
+        self.app.disarm.assert_not_called()
 
-                self.app.soft_estop_active = confirmed
+        self.card.disarm_btn.on_click(None)
+        self.app.disarm.assert_called_once_with()
 
-                self.assertIs(self.global_vm.soft_estop_active, confirmed)
-                self.assertEqual(self.card.estop_btn.refresh_binding(), label)
-                self.assertEqual(self.card.estop_btn.properties, f'color={color}')
+    def test_flight_controller_status_label_follows_the_last_request(self):
+        """Verify the status label shows the outcome the drive service last stored."""
+        label = next(e for e in fake_ui.elements
+                     if e.binding is not None and e.binding.attribute == 'fc_status')
+        self.app.fc_status = 'arm: arm sent'
+
+        self.assertEqual(label.refresh_binding(), 'arm: arm sent')
 
     def test_pose_label_tracks_view_model(self):
         """Verify the pose label binding follows updates in the run view model."""

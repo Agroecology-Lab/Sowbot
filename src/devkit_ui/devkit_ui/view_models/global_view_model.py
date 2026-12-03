@@ -25,3 +25,16 @@ class GlobalViewModel:
         never shows STOPPED for a request the driver did not apply. Publish errors propagate.
         """
         self._drive_app_service.toggle_estop(self.soft_estop_active)
+
+    @property
+    def fc_status(self) -> str:
+        """Return the outcome of the last arm or disarm request, empty before any."""
+        return self._drive_app_service.fc_status
+
+    def arm(self) -> None:
+        """Ask the flight controller to enter GUIDED and arm."""
+        self._drive_app_service.arm()
+
+    def disarm(self) -> None:
+        """Ask the flight controller to disarm."""
+        self._drive_app_service.disarm()
