@@ -389,7 +389,7 @@ class TestArmDisarm(TestDriveServices):
             client.wait_for_service.return_value = True
 
     @staticmethod
-    def run_inline(target, daemon=True):
+    def run_inline(target, **_thread_kwargs):
         """Return a thread stand-in that runs its target when started."""
         return SimpleNamespace(start=target)
 

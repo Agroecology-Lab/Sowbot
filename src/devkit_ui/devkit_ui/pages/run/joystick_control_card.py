@@ -19,7 +19,7 @@ class JoystickControlCard(ui.card):
         Initialize the joystick control card with its state and control callbacks.
 
         Parameters:
-            global_vm (GlobalViewModel): Global application state; its arm and disarm requests drive the flight controller buttons.
+            global_vm (GlobalViewModel): Global application state, including the arm and disarm requests.
             run_vm (RunViewModel): Run view model containing the joystick state and controls.
         """
 
