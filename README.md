@@ -221,6 +221,9 @@ Edit the secrets if not using [Centipede](https://www.centipede-rtk.org/the-cent
 ```apt install python3-pip
 pip install MAVProxy --break-system-packages
 mavproxy.py --master=/dev/serial/by-id/usb-ArduPilot_NxtPX4v2_EMM_21002A001951333532343434-if00
+watch GPS_RAW_INT
+watch GPS2_RAW
+status EKF_STATUS_REPORT
 ```
 
 
