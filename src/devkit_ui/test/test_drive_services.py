@@ -29,7 +29,7 @@ geometry_msgs.Twist = FakeTwist
 std_msgs = ModuleType('std_msgs.msg')
 std_msgs.Bool = FakeBool
 std_srvs = ModuleType('std_srvs.srv')
-std_srvs.Trigger = type('Trigger', (), {'Request': staticmethod(lambda: SimpleNamespace())})
+std_srvs.Trigger = type('Trigger', (), {'Request': staticmethod(SimpleNamespace)})
 rclpy_node = ModuleType('rclpy.node')
 rclpy_node.Node = type('Node', (), {})
 
