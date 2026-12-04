@@ -8,9 +8,6 @@ from dataclasses import dataclass
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Bool
 
-# pylint: disable-next=import-error
-from std_srvs.srv import Trigger
-
 from devkit_ui.qos import SAFETY_QOS
 from devkit_ui.ros_gateway import RosGateway
 
@@ -127,3 +124,4 @@ class DriveDomainService:
         """Request a disarm on a worker thread; report the outcome through on_done."""
         threading.Thread(
             target=lambda: on_done(self._call(self._disarm_cli, 'disarm')), daemon=True).start()
+

@@ -37,6 +37,7 @@ module = [
     "ament_index_python.*",
     "rclpy.*",
     "std_msgs.*",
+    "std_srvs.*",
     "sensor_msgs.*",
     "geometry_msgs.*",
     "nav_msgs.*",
@@ -87,6 +88,7 @@ known-first-party = ["plan_fake_ui", "test_*", "topo_test_fakes"]
 ignored-modules = [
     "rclpy",
     "std_msgs",
+    "std_srvs",
     "sensor_msgs",
     "geometry_msgs",
     "nav_msgs",
@@ -125,3 +127,4 @@ asyncio_mode = "auto"
 cache_dir = ".pytest_cache"
 testpaths = ["tests"]
 pythonpath = ["tools", "worldgen"]  # tests import the scripts in these directories as top-level modules
+
