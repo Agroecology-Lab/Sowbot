@@ -37,6 +37,22 @@ U19 (SPI3)                         Optical flow sensor
 
 The hwdef already defines the pixartflow device (SPI3, EXT_CS1 = PD4), which matches U19 pin 6. The sensor goes straight to the FC. No hwdef edit, no SBC involvement.
 
+Useful commands
+```
+rc 3 1550
+rc 3 1500
+rc 3 0
+disarm
+
+status ATTITUDE
+param show AHRS_ORIENTATION
+status EKF_STATUS_REPORT
+```
+
+
+
+
+
 ## Architecture
 
 ```
