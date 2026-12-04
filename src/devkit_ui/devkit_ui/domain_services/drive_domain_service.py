@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Bool
-from std_srvs.srv import Trigger  # pylint: disable=import-error
+# pylint: disable-next=import-error
+from std_srvs.srv import Trigger
 
 from devkit_ui.qos import SAFETY_QOS
 from devkit_ui.ros_gateway import RosGateway
