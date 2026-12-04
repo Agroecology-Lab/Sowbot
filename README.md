@@ -224,6 +224,8 @@ mavproxy.py --master=/dev/serial/by-id/usb-ArduPilot_NxtPX4v2_EMM_21002A00195133
 watch GPS_RAW_INT
 watch GPS2_RAW
 status EKF_STATUS_REPORT
+param show GPS*
+param show SERIAL*
 ```
 
 
