@@ -7,12 +7,12 @@ from dataclasses import dataclass
 
 from geometry_msgs.msg import Twist
 from std_msgs.msg import Bool
+
 # pylint: disable-next=import-error
 from std_srvs.srv import Trigger
 
 from devkit_ui.qos import SAFETY_QOS
 from devkit_ui.ros_gateway import RosGateway
-
 
 # The bridge refuses fc/arm until its heartbeat reports GUIDED, which lags the set_guided request.
 ARM_RETRY_PERIOD_S = 0.5
