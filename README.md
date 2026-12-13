@@ -10,69 +10,17 @@
 [![Codecov](https://codecov.io/gh/Agroecology-Lab/Sowbot/branch/caatinga-dev/graph/badge.svg)](https://codecov.io/gh/Agroecology-Lab/Sowbot/branch/caatinga-dev)
 
 An open-source, containerised ROS2 Jazzy stack for autonomous agricultural robotics.
-This repository provides the drivers and orchestration for the Sowbot platform, featuring RTK-GNSS localisation and STM32-based hardware control.
+This repository provides the drivers and orchestration for the Sowbot platform, with dual u-blox F9P RTK-GNSS and ArduPilot Rover on an STM32H7 flight controller.
 
 [Quick start](#quick-start)
 
 [Docs](https://agroecology-lab.github.io/Sowbot_Data/python_api.html)
-```
-+---------------------------------------------------------+
-|                ROS 2 DUAL SBC Open Core                 |
-| +----------------------+     +----------------------+   |
-| |       NEO SBC        | Gig |      LIMBIC SBC      |   |
-| | - Camera Streams     | Eth | - NiceGUI Dashboard  |   |
-| |   (YOLO / ExG)       |<===>| - Nav2/LCAS TopoNav  |   |
-| | - Visual Servoing    |     | - FusionCore UKF     |   |
-| | - Crop Processing    |     | - devkit_mavlink     |   |
-| | - High-Throughput    |     |                      |   |
-| |   Perception         |     |                      |   |
-| +----------------------+     +----------------------+   |
-+---------------------------v-----------------------------+
-                            |
-                    Serial MAVLink (UART)
-                            |
-+---------------------------v-----------------------------+
-|               ARDUPILOT FLIGHT CONTROLLER               |
-|    LEVIA-H7 running ArduRover, GUIDED mode (bring-up)   |
-|    SUPERVISORY: not the rated stop function             |
-|---------------------------------------------------------|
-| - Motion execution       - EKF3, sole estimator        |
-| - Geofence (GUIDED)         (FusionCore: not run)      |
-| - Failsafes: GCS/GPS     - Arming state machine         |
-|   loss, EKF variance     - Pre-arm checks               |
-| - Dual F9P RTK (UART)                                   |
-+---------------------------+-----------------------------+
-                            |
-             DroneCAN & SimpleCan (Lua)/ CAN bus
-                            |
-+---------------------------v-----------------------------+
-|         MOTOR CONTROLLERS (48V traction)               |
-|---------------------------------------------------------|
-| Differential-drive tracked platform                     |
-| Traction power passes through the SW180 contactors      |
-| of the hardwired safety loop below                      |
-+---------------------------------------------------------+
-
-+---------------------------------------------------------+
-|     HARDWIRED 24V SAFETY LOOP (rated stop function)     |
-| E-stops, bumpers, Inxpect radar + C203A -> 2x SW180     |
-| in series on the 48V bus. Independent of ROS,           |
-| ArduPilot and the SBCs.                                 |
-+---------------------------------------------------------+
-```
-[Full architectural diagram](https://github.com/Agroecology-Lab/Sowbot/blob/caatinga-dev/docs/images/ui/architecture.md)
-
-LLM Generated diagram:
-
-[![Alternate LLM generated architectural diagram](https://gitdiagram.com/agroecology-lab/feldfreund_devkit_ros/diagram.png)](https://gitdiagram.com/agroecology-lab/sowbot?utm_source=readme&utm_medium=picture)
-
-
 
 Reference open hardware stack(s) under development at [Sowbot.co.uk](https://sowbot.co.uk/hardware) Contact: [sowbot.co.uk/contact](https://sowbot.co.uk/contact/)
 
 Development is led by the <a href="https://agroecologylab.org.uk" target="_blank">Agroecology Lab</a> building on the core developed by <a href="https://zauberzeug.com/" target="_blank">Zauberzeug</a>.
 
-We have a [Online version of swath planner](https://agroecology-lab.github.io/Sowbot/)
+Try the [swath planner online](https://agroecology-lab.github.io/Sowbot/).
 
 **Collaborators welcome.**
 See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -120,10 +68,9 @@ The progression from bench to supervised rows, with exit criteria for each step,
 
 This project is built on and aims to maintain upstream compatibility with [zauberzeug/feldfreund\_devkit\_ros](https://github.com/zauberzeug/feldfreund_devkit_ros).
 
-High Level navigation is developed from the work of [Lincoln Centre for Autonomous Systems (LCAS)](https://lcas.lincoln.ac.uk) as part of the [Agri-OpenCore](https://agri-opencore.org) open ROS 2 ecosystem for agricultural robotic
+High Level navigation is developed from the work of [Lincoln Centre for Autonomous Systems (LCAS)](https://lcas.lincoln.ac.uk) as part of the [Agri-OpenCore](https://agri-opencore.org) open ROS 2 ecosystem for agricultural robotics.
 
-Simulation configuration is partially derived from work by [caatingarobotics](https://github.com/joaodemouragy-hash/caatingarobotics),
-
+Simulation configuration is partially derived from work by [caatingarobotics](https://github.com/joaodemouragy-hash/caatingarobotics).
 
 # ⚠️ CRITICAL SAFETY WARNING:
 
@@ -157,6 +104,78 @@ This repo may contain traces of LLM slop.
 We've done our best to mitigate this.
 If you are allergic to slop, please help us refactor.
 
+## Architecture
+
+```
++---------------------------------------------------------+
+|                ROS 2 DUAL SBC Open Core                 |
+| +----------------------+     +----------------------+   |
+| |       NEO SBC        | Gig |      LIMBIC SBC      |   |
+| | - Camera Streams     | Eth | - NiceGUI Dashboard  |   |
+| |   (YOLO / ExG)       |<===>| - Nav2/LCAS TopoNav  |   |
+| | - Visual Servoing    |     | - devkit_mavlink     |   |
+| | - Crop Processing    |     |                      |   |
+| | - High-Throughput    |     |                      |   |
+| |   Perception         |     |                      |   |
+| +----------------------+     +----------------------+   |
++---------------------------v-----------------------------+
+                            |
+                    Serial MAVLink (UART)
+                            |
++---------------------------v-----------------------------+
+|               ARDUPILOT FLIGHT CONTROLLER               |
+|    LEVIA-H7 running ArduRover, GUIDED mode (bring-up)   |
+|    SUPERVISORY: not the rated stop function             |
+|---------------------------------------------------------|
+| - Motion execution       - EKF3 state estimation        |
+| - Geofence (GUIDED)      - Dual F9P RTK (UART)          |
+| - Failsafes: GCS/GPS     - Arming state machine         |
+|   loss, EKF variance     - Pre-arm checks               |
++---------------------------+-----------------------------+
+                            |
+             DroneCAN & SimpleCan (Lua)/ CAN bus
+                            |
++---------------------------v-----------------------------+
+|         MOTOR CONTROLLERS (48V traction)               |
+|---------------------------------------------------------|
+| Differential-drive tracked platform                     |
+| Traction power passes through the SW180 contactors      |
+| of the hardwired safety loop below                      |
++---------------------------------------------------------+
+
++---------------------------------------------------------+
+|     HARDWIRED 24V SAFETY LOOP (rated stop function)     |
+| E-stops, bumpers, Inxpect radar + C203A -> 2x SW180     |
+| in series on the 48V bus. Independent of ROS,           |
+| ArduPilot and the SBCs.                                 |
++---------------------------------------------------------+
+```
+
+[UI architecture](docs/images/ui/architecture.md)
+
+### Flight controller
+* **Hardware:** [LEVIA-H7](https://github.com/piecol/LEVIA-H7) (STM32H743). Unvalidated, in bring-up.
+* **Software:** ArduPilot Rover, GUIDED mode.
+* **Role:** State estimation (EKF3), motion execution and supervisory failsafes (geofence, GCS/GPS loss, EKF variance).
+* **GNSS:** Two u-blox F9Ps on UART, giving RTK position and moving-baseline heading.
+* **I/O:** MAVLink serial to the Limbic SBC via `devkit_mavlink_bridge`; CAN to the motor controllers (driver choice open).
+* **Not the rated stop function.**
+  Stopping on a bumper, radar or E-stop is done by the hardwired 24V loop, independent of this controller (see [safety_roadmap.md](safety_roadmap.md)).
+
+### Limbic SBC (navigation)
+* **Hardware:** Avaota A1 (Allwinner T527).
+* **Software:** ROS 2 Jazzy and `topological_navigation` (`main`).
+* **Function:** Runs Nav2-based topological navigation, `NavigateToPose` actions and Action on Condition (AOC) logic.
+  Turns graph goals into velocity commands for the flight controller.
+
+### Neo SBC (perception)
+* **Hardware:** Avaota A1 (Allwinner T527 with NPU).
+* **Software:** Dockerised ROS 2 Jazzy.
+* **Function:** NPU-accelerated inference (YOLO, object tracking).
+* **Connectivity:** Gigabit Ethernet to the Limbic SBC, using Zenoh (`rmw_zenoh_cpp`) to publish environment states and conditions.
+
+The older ESP32 and Lizard controller is kept for existing hardware only, with no new features (see [docs/lizard-firmware-setup.md](docs/lizard-firmware-setup.md)).
+
 ## Quick Start
 
 ### Supported SBC configuration
@@ -171,7 +190,6 @@ If you are allergic to slop, please help us refactor.
 - [Docker](https://docs.docker.com/engine/install/debian/#install-using-the-repository)
 - ```sudo apt install python3-serial setserial v4l-utils```
 - ```sudo apt install -y pipx && pipx install 'glances[web]' && pipx ensurepath && (nohup ~/.local/bin/glances -w --bind 127.0.0.1 > /tmp/glances.log 2>&1 < /dev/null &)```
-- ```apt install pip & pip install MAVProxy --break-system-packages```
 
 #### Mac
 - xcode-select --install
@@ -190,7 +208,6 @@ Open a terminal on your host machine and download the workspace:
 git clone -b caatinga-dev https://github.com/Agroecology-Lab/Sowbot.git
 cd Sowbot
 ```
-
 
 ### 2. Build & Launch
 Use the management script to build the ROS 2 workspace and launch the robot stack.
@@ -211,24 +228,24 @@ Basic auth is not encrypted, so also keep the robot's Wi-Fi private.
 The container runs privileged on the host network.
 
 **For NTRIP**
-```cd src/devkit_bringup/config
+```bash
+cd src/devkit_bringup/config
 cp ntrip_secrets.yaml.template ntrip_secrets.yaml
 ```
 Edit the secrets if not using [Centipede](https://www.centipede-rtk.org/the-centipede-rtk-network)
 
 **For Mavproxy**
 
-```apt install python3-pip
+```bash
+apt install python3-pip
 pip install MAVProxy --break-system-packages
-mavproxy.py --master=/dev/serial/by-id/usb-ArduPilot_NxtPX4v2_EMM_21002A001951333532343434-if00
+mavproxy.py --master=/dev/serial/by-id/usb-ArduPilot_<your-board>-if00
 watch GPS_RAW_INT
 watch GPS2_RAW
 status EKF_STATUS_REPORT
 param show GPS*
 param show SERIAL*
 ```
-
-
 
 #### Linux
 
@@ -264,7 +281,6 @@ While it runs the full stack by default, it supports several optional arguments 
 | `./manage.py neo` | `neo` | Runs `neo`. Runs only the line following code for the second 'neo'(cortex) perception SBC. Then check `http://localhost:8081` (web_video_server; 8080 is the Medkit gateway) |
 | `./manage.py neo-tsm` | `neo-tsm` | Runs `neo-tsm`. Runs experimental line following informed by [Vision based Crop Row Navigation under Varying Field Conditions in Arable Fields - Rajitha de Silva1, Grzegorz Cielniak2 and Junfeng Gao](https://arxiv.org/pdf/2209.14003). Then check `http://localhost:8081` (web_video_server; 8080 is the Medkit gateway) |
 | `./manage.py pull-caatinga` | `pulls & builds vision pipeline` | Requires the container to already be running |
-
 
 ### One-command sim launch (TMuLE)
 
@@ -347,78 +363,6 @@ You can also make it verbose with:
 python3 tools/agbot-diagnostic.py full
 ```
 
-## Sketch of MVP 2026 architecture
-
-### 1. The Flight Controller (RT Microcontroller)
-* **Hardware:** [LEVIA-H7](https://github.com/piecol/LEVIA-H7) (STM32H743).
-  Unvalidated, in bring-up.
-* **Software:** ArduPilot Rover, GUIDED mode.
-* **Role:** Motion execution and supervisory failsafes (geofence, GCS/GPS loss, EKF variance).
-* **I/O:** MAVLink serial from the Limbic SBC via `devkit_mavlink_bridge`; CAN for motor drivers (driver choice open).
-* **Not the rated stop function.**
-  Stopping on a bumper, radar or E-stop is done by the hardwired 24V loop, independent of this controller (see [safety_roadmap.md](safety_roadmap.md)).
-* **Legacy:** ESP32 + Lizard DSL (3.3V UART via the `teleop_lizard` bridge, see [docs/lizard-firmware-setup.md](docs/lizard-firmware-setup.md)).
-  Kept for existing hardware, no new features.
-
-### 2. The Limbic System (Executive)
-* **Hardware:** Avaota A1 #1 (Allwinner T527).
-* **Software:** ROS 2 Jazzy + `topological_navigation` (`main`).
-* **Role:** Navigation Executive.
-* **Function:** Runs the Nav2-based Topological Navigation stack.
-  Manages `NavigateToPose` actions and Action on Condition (AOC) logic.
-* **I/O:** Connects to u-blox via USB/UART using `ublox_dgnss` node.
-  Translates graph goals into velocity commands for the flight controller.
-
-**<1GbE interconnect between 2&3>**
-
-### 3. The Neo (Perception)
-* **Hardware:** Avaota A1 #2 (Allwinner T527 + NPU).
-* **Software:** Dockerised ROS 2 Jazzy.
-* **Role:** Asynchronous Perception.
-* **Function:** NPU-accelerated inference (YOLO/Object tracking) and sensor fusion.
-* **Connectivity:** Native Zenoh integration via `rmw_zenoh_cpp`.
-  Publishes environment states and "Conditions" to the Zenoh network.
-
-                          |
-
-## Sketch of possible eventual ~2027 architecture
-
-Research only (TRL 1 to 2 in the roadmap above), not a commitment.
-It would replace ArduPilot on the controller, which is the current path.
-
-### 1. The Real-Time Controller (Hardware Abstraction)
-* **Hardware:** [STM32 H7 MCU](https://oshwhub.com/6676a/stm32h745zit6_core).
-* **Software:** copper-rs.
-* **Role:** Hard Real-Time Execution.
-* **Function:** Manages motor PID loops and hardware-level safety interlocks.
-* **I/O:** Canbus
-
-### 2. The Limbic System (Executive)
-* **Hardware:** Avaota A1 #1 (Allwinner T527).
-* **Software:** RT kernel, Buildroot `copper-rs`
-* **Role:** Deterministic Executive.
-* **Function:** UBLOX sensors, Executes Action on Condition (AOC) logic for topological navigation.
-* **Data Entry:** Directly consumes Zenoh keys from the Neo board to trigger mission state transitions and motion planning.
-
-| Core(s)   | Role                | Allocation Strategy                                                                 |
-| :-------- | :------------------ | :---------------------------------------------------------------------------------- |
-| Core 0    | OS / I/O            | Handles kernel house-keeping, SSH, and the 1GbE driver interrupts.                  |
-| Core 1    | Zenoh / Neo-link    | Dedicated to the Zenoh router and serializing incoming "Nice-to-Have" data.         |
-| Cores 2-6 | The Pilot (Nav)     | This is where the RTK EKF, Path Planner, and Task Graph live.                       |
-| Core 7    | The Bridge (controller) | Dedicated to SocketCAN and the high-frequency heartbeat to the STM32.            |
-
-
-**<1GbE interconnect between 2&3>**
-
-### 3. The Neo (Perception)
-* **Hardware:** Avaota A1 #2 (Allwinner T527 + NPU).
-* **Software:** Dockerised ROS 2 Jazzy & Dockerised CV packages
-* **Role:** Asynchronous Perception.
-* **Function:** NPU-accelerated inference (YOLO/Object tracking) and sensor fusion.
-* **Connectivity:** Native Zenoh integration via `rmw_zenoh_cpp`.
-  Publishes environment states and "Conditions" to the Zenoh network.
-
-
 ## Licenses & papers
 
 # Sowbot — Dependency Licence Audit
@@ -432,7 +376,6 @@ It would replace ArduPilot on the controller, which is the current path.
 | **sowbot_row_follow** | caatingarobotics | BSD-2-Clause | ✅ | [de Silva et al., 2024](https://arxiv.org/abs/2209.14003) | Triangle Scan Method (TSM) for visual crop row navigation; ©PRBonn + ©Agroecology Lab |
 | **caatingarobotics** *(devkit_simulation, caatinga_nav, caatinga_vision)* | [samuk/caatingarobotics](https://github.com/samuk/caatingarobotics) (cloned in the Dockerfile); upstream work by [joaodemouragy-hash/caatingarobotics](https://github.com/joaodemouragy-hash/caatingarobotics) | Apache-2.0 | ✅ | *None (Fork Infrastructure)* | row_follow is the BSD-2-Clause exception, above |
 | **topological_navigation** | LCAS (`main`) | Apache-2.0 (©LCAS) | ✅ | [Fentanes et al., 2015](https://www.researchgate.net/publication/282752920_Now_or_later_Predicting_and_maximising_success_of_navigation_actions_from_long-term_experience) | High-level planner; derived from the EU STRANDS long-term autonomy project framework |
-| **fusioncore** | manankharwar | Apache-2.0 | ✅ | [Kharwar, 2026](https://arxiv.org/abs/2605.25239) | GNSS fusion; patched in-build; retain NOTICE if present |
 | **Forest3D** | unitsSpaceLab | GPL (©UNITS Space Lab) | Do not ship in final product | [Cottiga,S., Bourr, K., & Seriani, S. (2026)](https://kbourr.com/#publications)| Sim-only — 3D forestry /agriculture simulation environment |
 | **ublox_dgnss** | aussierobots | Apache-2.0 | ✅ | *None (Hardware Driver)* | GNSS driver |
 | **sentor** | LCAS (fork of francescodelduchetto/sentor) | MIT | ✅ | *None (Monitoring Tool)* | Topic- and node-monitoring health node |
