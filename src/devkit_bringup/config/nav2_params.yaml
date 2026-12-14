@@ -8,15 +8,9 @@
 #   map   — static identity TF from devkit.launch.py (placeholder)
 #   odom  — devkit_mavlink_bridge publishes odom -> base_link and /fc/odom (EKF3 pose, covariance unknown)
 #
-# collision_monitor is absent because Nav2 Jazzy requires observation_sources
-# to be a non-empty declared parameter — it throws InvalidParameterValueException
-# at node startup even if observation_sources: [] is set in this file, before
-# the lifecycle manager can bring it up. It is omitted from devkit.launch.py
-# entirely until a lidar or ultrasonic sensor is available.
-#
-# To re-enable: add the sensor to the collision_monitor block, add the node
-# back to _nav2_nodes() in devkit.launch.py, and add 'collision_monitor' to
-# node_names below.
+# collision_monitor is not configured here: Nav2 Jazzy rejects an empty observation_sources.
+# With FOURREEL_URL set, devkit.launch.py starts it from collision_monitor.yaml with its own
+# lifecycle manager, between velocity_smoother and cmd_vel.
 #
 # docking_server is included with a SimpleChargingDock placeholder plugin
 # so the lifecycle manager can configure/activate it cleanly with no hardware.

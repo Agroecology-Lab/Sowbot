@@ -13,7 +13,7 @@ LAUNCH_FILE = Path(__file__).parents[1] / 'src' / 'devkit_bringup' / 'launch' / 
 BRIDGE_LAUNCH_FILE = LAUNCH_FILE.with_name('mavlink_bridge.launch.py')
 BRIDGE_SETUP_FILE = LAUNCH_FILE.parents[2] / 'devkit_mavlink_bridge' / 'setup.py'
 ENV_KEYS = ('MAVLINK_ENDPOINT', 'NTRIP_ENABLED', 'MAP_ORIGIN_LAT', 'MAP_ORIGIN_LON', 'MAP_YAW_DEG',
-            'GPS_PORT_ROVER', 'GPS_PORT_ROVER1', 'MCU_PORT', 'TMAP2_FILE')
+            'GPS_PORT_ROVER', 'GPS_PORT_ROVER1', 'MCU_PORT', 'TMAP2_FILE', 'FOURREEL_URL')
 
 
 class Recorded:
@@ -256,6 +256,30 @@ class TestNtripGate(unittest.TestCase):
         """Verify NTRIP_ENABLED alone, with virtual ports and no endpoint, starts nothing."""
         self.assertEqual(_nodes(_description(NTRIP_ENABLED='true', GPS_PORT_ROVER='virtual'),
                                 package='ntrip_client'), [])
+
+
+class TestFourReelObstacleStop(unittest.TestCase):
+    def test_nothing_is_added_without_a_url(self):
+        description = _description()
+        self.assertFalse(_nodes(description, executable='collision_monitor'))
+        self.assertEqual(self._smoother_output(description, 'false'), 'cmd_vel')
+
+    def test_url_puts_collision_monitor_after_the_smoother_on_real_hardware(self):
+        description = _description(FOURREEL_URL='http://192.168.77.1')
+        (group,) = [item for item in _walk(description) if type(item).__name__ == 'GroupAction'
+                    and _nodes(item, executable='collision_monitor')]
+        self.assertEqual(type(group.kwargs['condition']).__name__, 'UnlessCondition')
+        self.assertEqual(len(_nodes(group, executable='fourreel_bridge')), 1)
+        self.assertEqual(self._smoother_output(description, 'false'), 'cmd_vel_smoothed')
+
+    def test_sim_keeps_the_smoother_on_cmd_vel(self):
+        description = _description(FOURREEL_URL='http://192.168.77.1')
+        self.assertEqual(self._smoother_output(description, 'true'), 'cmd_vel')
+
+    @staticmethod
+    def _smoother_output(description, sim):
+        (smoother,) = _nodes(description, executable='velocity_smoother')
+        return _evaluate(dict(smoother.kwargs['remappings'])['cmd_vel_smoothed'], sim)
 
 
 if __name__ == '__main__':
