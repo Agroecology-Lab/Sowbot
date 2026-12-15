@@ -47,6 +47,17 @@ disarm
 status ATTITUDE
 param show AHRS_ORIENTATION
 status EKF_STATUS_REPORT
+ bus 1
+param show GPS1_TYPE
+MANUAL> GPS1_TYPE        17          # uBlox-MovingBaseline-Base
+param show GPS2_TYPE
+MANUAL> GPS2_TYPE        18          # uBlox-MovingBaseline-Rover
+param show GPS_INJECT_TOAP: PreArm: EMM: EMM not found on bus 1
+MANUAL> GPS_INJECT_TO    127.0       # send to all
+param show GPS_AUTO_SWITCH
+MANUAL> GPS_AUTO_SWITCH  1.0         # UseBest
+param show EK3_SRC1_YAW
+MANUAL> EK3_SRC1_YAW     2           # GPS
 ```
 
 
