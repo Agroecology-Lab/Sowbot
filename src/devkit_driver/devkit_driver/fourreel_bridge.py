@@ -30,6 +30,8 @@ class FourReelBridge(Node):
                             for name in ('mount_x', 'mount_y', 'mount_z', 'mount_pitch_deg'))
         self._frame_id = self.declare_parameter('frame_id', 'base_link').value
         self._min_valid_fraction = float(self.declare_parameter('min_valid_fraction', 0.05).value)
+        source_timeout = self.declare_parameter('source_timeout', 0.5).value
+        self._source_timeout_ns = int(source_timeout * 1_000_000_000)
         auto_start = self.declare_parameter('auto_start', True).value
         rate_hz = float(self.declare_parameter('poll_rate_hz', 10.0).value)
         self._client = FourReelClient(url, auto_start=auto_start)
@@ -37,6 +39,9 @@ class FourReelBridge(Node):
         self.create_timer(1.0 / rate_hz, self._poll)
 
     def _poll(self):
+        clock = self.get_clock()
+        # The camera supplies no capture timestamp; include the whole HTTP read in the age.
+        started = clock.now()
         try:
             depth = self._client.read()
         except (OSError, ValueError, KeyError, http.client.HTTPException) as error:
@@ -48,11 +53,17 @@ class FourReelBridge(Node):
         if valid < self._min_valid_fraction:
             self.get_logger().warning(f'4reel depth only {valid:.0%} valid', throttle_duration_sec=5.0)
             return
-        self._publisher.publish(self._cloud(project(depth, self._intrinsics, self._mount)))
+        cloud = self._cloud(project(depth, self._intrinsics, self._mount), started.to_msg())
+        age_ns = (clock.now() - started).nanoseconds
+        # Match collision_monitor: zero disables expiry, and the limit is inclusive.
+        if age_ns < 0 or (self._source_timeout_ns and age_ns > self._source_timeout_ns):
+            self.get_logger().warning('4reel acquisition expired', throttle_duration_sec=5.0)
+            return
+        self._publisher.publish(cloud)
 
-    def _cloud(self, points) -> PointCloud2:
+    def _cloud(self, points, stamp) -> PointCloud2:
         cloud = PointCloud2()
-        cloud.header.stamp = self.get_clock().now().to_msg()
+        cloud.header.stamp = stamp
         cloud.header.frame_id = self._frame_id
         cloud.height = 1
         cloud.width = len(points)

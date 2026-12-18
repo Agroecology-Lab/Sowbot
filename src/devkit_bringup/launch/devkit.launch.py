@@ -336,19 +336,20 @@ def _sim_true(sim):
 def _obstacle_stop_nodes(devkit_bringup_pkg, url):
     """4reel depth bridge plus collision_monitor, with its own lifecycle manager."""
     config = os.path.join(devkit_bringup_pkg, 'config')
+    collision_config = os.path.join(config, 'collision_monitor.yaml')
     return [
         Node(
             package='devkit_driver',
             executable='fourreel_bridge',
             name='fourreel_bridge',
-            parameters=[os.path.join(config, 'fourreel.yaml'), {'url': url}],
+            parameters=[os.path.join(config, 'fourreel.yaml'), collision_config, {'url': url}],
             output='screen',
         ),
         Node(
             package='nav2_collision_monitor',
             executable='collision_monitor',
             name='collision_monitor',
-            parameters=[os.path.join(config, 'collision_monitor.yaml')],
+            parameters=[collision_config],
             output='screen',
         ),
         Node(

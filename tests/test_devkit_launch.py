@@ -272,6 +272,13 @@ class TestFourReelObstacleStop(unittest.TestCase):
         self.assertEqual(len(_nodes(group, executable='fourreel_bridge')), 1)
         self.assertEqual(self._smoother_output(description, 'false'), 'cmd_vel_smoothed')
 
+    def test_bridge_and_monitor_load_the_same_timeout_configuration(self):
+        description = _description(FOURREEL_URL='http://192.168.77.1')
+        shared = '/share/devkit_bringup/config/collision_monitor.yaml'
+        for executable in ('fourreel_bridge', 'collision_monitor'):
+            (node,) = _nodes(description, executable=executable)
+            self.assertIn(shared, node.kwargs['parameters'])
+
     def test_sim_keeps_the_smoother_on_cmd_vel(self):
         description = _description(FOURREEL_URL='http://192.168.77.1')
         self.assertEqual(self._smoother_output(description, 'true'), 'cmd_vel')

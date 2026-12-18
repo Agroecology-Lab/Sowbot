@@ -1,5 +1,10 @@
 # Loaded when FOURREEL_URL is set. Zone and height values are untested starting points.
 # Not a safety function: human detection (H4) stays with the radar in safety_roadmap.md.
+# This file is loaded by both the camera bridge and the monitor.
+# A source older than this (in seconds) is refused. Zero disables the age check.
+/**:
+  ros__parameters:
+    source_timeout: 0.5
 collision_monitor:
   ros__parameters:
     base_frame_id: base_link
@@ -7,8 +12,6 @@ collision_monitor:
     cmd_vel_in_topic: cmd_vel_smoothed
     cmd_vel_out_topic: cmd_vel
     transform_tolerance: 0.5
-    # A source older than this stops the robot.
-    source_timeout: 0.5
     polygons: ["stop_zone"]
     stop_zone:
       type: polygon
