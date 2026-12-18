@@ -234,6 +234,15 @@ cp ntrip_secrets.yaml.template ntrip_secrets.yaml
 ```
 Edit the secrets if not using [Centipede](https://www.centipede-rtk.org/the-centipede-rtk-network)
 
+**For a 4reel stereo obstacle stop**
+
+1. Run the two-distance depth calibration on the 4reel dashboard.
+2. Set `fx`, `fy`, `cx`, `cy` and the camera pose in `src/devkit_bringup/config/fourreel.yaml`.
+3. Set `FOURREEL_URL` in `.env`.
+
+`collision_monitor` then stops Nav2 motion when points fall in the zone set in `collision_monitor.yaml`, or when depth stops arriving.
+It does not cover commands sent straight to `cmd_vel` (joystick, row following, docking), and it is not a safety function.
+
 **For Mavproxy**
 
 ```bash
