@@ -48,3 +48,21 @@ jobs:
         run: python -m playwright install --with-deps --only-shell chromium
       - name: ${{ matrix.tools.name }}
         run: ${{ matrix.tools.command }}
+
+  # Real rclpy, real messages and QoS: what the stand-ins in src/devkit_driver/test cannot check.
+  ros-node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: ros:jazzy
+    steps:
+      - uses: actions/checkout@v6
+      - name: install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pip libgl1 libglib2.0-0t64
+          pip install --break-system-packages --ignore-installed -r requirements.txt pytest
+      - name: run node tests
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          make test-ros
