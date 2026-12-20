@@ -1,6 +1,7 @@
 """EStopHandler on a real node: hardware e-stop topics and the soft e-stop request and acknowledgement."""
 import asyncio
 import threading
+from unittest.mock import Mock
 
 import pytest
 from rosys.hardware import EStopHardware
@@ -54,10 +55,14 @@ def test_startup_state_reaches_a_late_subscriber(ros, estop):
     assert (_data(front), _data(back), _data(soft)) == ([True], [False], [False])
 
 
-def test_soft_estop_request_is_applied_then_acknowledged(ros, estop, handler, robot_brain):
+def test_soft_estop_request_is_applied_then_acknowledged(ros, estop, handler, robot_brain, monkeypatch):
     state = ros.listen(Bool, 'estop/soft/state', SAFETY_QOS)
     request = ros.talk(Bool, 'estop/soft', SAFETY_QOS)
 
+    # The topic keeps only its latest message, so record every acknowledgement as it is published.
+    publisher = handler.estop_soft_state_publisher
+    publish = Mock(wraps=publisher.publish)
+    monkeypatch.setattr(publisher, 'publish', publish)
     gate = threading.Event()
 
     async def send_when_released(_command):
@@ -67,18 +72,16 @@ def test_soft_estop_request_is_applied_then_acknowledged(ros, estop, handler, ro
     robot_brain.send.side_effect = send_when_released
     request.publish(Bool(data=True))
     ros.spin_until(lambda: robot_brain.send.call_count == 1, 'the command to reach the robot brain')
-    # A marker on the same publisher arrives after anything the handler sent too early.
-    ros.on_loop(handler.estop_soft_state_publisher.publish, Bool(data=False))
-    ros.spin_until(lambda: bool(state), 'the marker')
-    assert _data(state) == [False], 'acknowledged before the robot brain had the command'
+    ros.on_loop(lambda: None)  # let the loop run everything that was already scheduled
+    publish.assert_not_called()
 
     gate.set()
-    ros.spin_until(lambda: _data(state) == [False, True], 'the acknowledgement of the soft e-stop')
+    ros.spin_until(lambda: _data(state) == [True], 'the acknowledgement of the soft e-stop')
     assert estop.is_soft_estop_active
     robot_brain.send.assert_awaited_once_with('en3.level(false)')
 
     request.publish(Bool(data=False))
-    ros.spin_until(lambda: _data(state) == [False, True, False], 'the acknowledgement of the release')
+    ros.spin_until(lambda: _data(state) == [True, False], 'the acknowledgement of the release')
     assert not estop.is_soft_estop_active
     robot_brain.send.assert_awaited_with('en3.level(true)')
 
