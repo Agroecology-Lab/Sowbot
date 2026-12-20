@@ -9,6 +9,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
+import yaml
+
 LAUNCH_FILE = Path(__file__).parents[1] / 'src' / 'devkit_bringup' / 'launch' / 'devkit.launch.py'
 BRIDGE_LAUNCH_FILE = LAUNCH_FILE.with_name('mavlink_bridge.launch.py')
 BRIDGE_SETUP_FILE = LAUNCH_FILE.parents[2] / 'devkit_mavlink_bridge' / 'setup.py'
@@ -281,7 +283,50 @@ class TestFourReelObstacleStop(unittest.TestCase):
 
     def test_sim_keeps_the_smoother_on_cmd_vel(self):
         description = _description(FOURREEL_URL='http://192.168.77.1')
-        self.assertEqual(self._smoother_output(description, 'true'), 'cmd_vel')
+        for sim in ('true', '1', ' TRUE '):
+            with self.subTest(sim=sim):
+                self.assertEqual(self._smoother_output(description, sim), 'cmd_vel')
+
+    def test_whitespace_url_keeps_the_unconfigured_velocity_path(self):
+        """Blank environment values must not divert Nav2 commands to a missing monitor."""
+        description = _description(FOURREEL_URL=' \t ')
+        self.assertFalse(_nodes(description, executable='fourreel_bridge'))
+        self.assertFalse(_nodes(description, executable='collision_monitor'))
+        self.assertEqual(self._smoother_output(description, 'false'), 'cmd_vel')
+
+    def test_monitor_is_managed_once_in_the_same_real_hardware_group(self):
+        """The optional monitor must not be managed by the always present Nav2 lifecycle manager."""
+        description = _description(FOURREEL_URL=' http://cam.example:8080 ')
+        (group,) = [item for item in _walk(description) if type(item).__name__ == 'GroupAction'
+                    and _nodes(item, executable='collision_monitor')]
+        (bridge,) = _nodes(group, executable='fourreel_bridge')
+        self.assertIn({'url': 'http://cam.example:8080'}, bridge.kwargs['parameters'])
+        (manager,) = _nodes(group, executable='lifecycle_manager')
+        self.assertIn({'autostart': True, 'node_names': ['collision_monitor']}, manager.kwargs['parameters'])
+        (navigation_manager,) = _nodes(description, name='lifecycle_manager_navigation')
+        (path,) = [p for p in navigation_manager.kwargs['parameters'] if isinstance(p, str)]
+        params = self._read_config(path)[navigation_manager.kwargs['name']]['ros__parameters']
+        self.assertNotIn('collision_monitor', params['node_names'])
+
+    def test_loaded_config_connects_smoother_and_camera_to_monitor(self):
+        """Check that the files selected by launch complete the velocity and depth paths."""
+        description = _description(FOURREEL_URL='http://cam.example')
+        (monitor,) = _nodes(description, executable='collision_monitor')
+        (path,) = monitor.kwargs['parameters']
+        config = self._read_config(path)
+        params = config[monitor.kwargs['name']]['ros__parameters']
+
+        self.assertEqual(params['cmd_vel_in_topic'], self._smoother_output(description, 'false'))
+        self.assertEqual(params['cmd_vel_out_topic'], 'cmd_vel')
+        self.assertGreater(config['/**']['ros__parameters']['source_timeout'], 0.0)
+        (source,) = params['observation_sources']
+        self.assertEqual((params[source]['type'], params[source]['topic']), ('pointcloud', 'obstacle_points'))
+        self.assertTrue(any(params[zone]['action_type'] == 'stop' for zone in params['polygons']))
+
+    @staticmethod
+    def _read_config(path):
+        config_dir = LAUNCH_FILE.parents[1] / 'config'
+        return yaml.safe_load((config_dir / Path(path).name).read_text(encoding='utf-8'))
 
     @staticmethod
     def _smoother_output(description, sim):
