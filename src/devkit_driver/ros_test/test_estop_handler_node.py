@@ -1,4 +1,7 @@
 """EStopHandler on a real node: hardware e-stop topics and the soft e-stop request and acknowledgement."""
+import asyncio
+import threading
+
 import pytest
 from rosys.hardware import EStopHardware
 from std_msgs.msg import Bool
@@ -51,18 +54,31 @@ def test_startup_state_reaches_a_late_subscriber(ros, estop):
     assert (_data(front), _data(back), _data(soft)) == ([True], [False], [False])
 
 
-@pytest.mark.usefixtures('handler')
-def test_soft_estop_request_is_applied_then_acknowledged(ros, estop, robot_brain):
+def test_soft_estop_request_is_applied_then_acknowledged(ros, estop, handler, robot_brain):
     state = ros.listen(Bool, 'estop/soft/state', SAFETY_QOS)
     request = ros.talk(Bool, 'estop/soft', SAFETY_QOS)
 
+    gate = threading.Event()
+
+    async def send_when_released(_command):
+        while not gate.is_set():
+            await asyncio.sleep(0.001)
+
+    robot_brain.send.side_effect = send_when_released
     request.publish(Bool(data=True))
-    ros.spin_until(lambda: _data(state) == [True], 'the acknowledgement of the soft e-stop')
+    ros.spin_until(lambda: robot_brain.send.call_count == 1, 'the command to reach the robot brain')
+    # A marker on the same publisher arrives after anything the handler sent too early.
+    ros.on_loop(handler.estop_soft_state_publisher.publish, Bool(data=False))
+    ros.spin_until(lambda: bool(state), 'the marker')
+    assert _data(state) == [False], 'acknowledged before the robot brain had the command'
+
+    gate.set()
+    ros.spin_until(lambda: _data(state) == [False, True], 'the acknowledgement of the soft e-stop')
     assert estop.is_soft_estop_active
     robot_brain.send.assert_awaited_once_with('en3.level(false)')
 
     request.publish(Bool(data=False))
-    ros.spin_until(lambda: _data(state) == [True, False], 'the acknowledgement of the release')
+    ros.spin_until(lambda: _data(state) == [False, True, False], 'the acknowledgement of the release')
     assert not estop.is_soft_estop_active
     robot_brain.send.assert_awaited_with('en3.level(true)')
 

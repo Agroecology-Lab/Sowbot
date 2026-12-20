@@ -2,13 +2,15 @@
 
 These tests need a sourced ROS 2 environment and rosys, so they live outside test/,
 whose support.py replaces rclpy with stand-ins in the same process.
-Each test gets its own rclpy context on a random ROS domain, so parallel runs do not hear each other.
+Each test gets its own rclpy context on a random ROS domain and a unique namespace,
+so parallel runs do not hear each other even if they pick the same domain.
 """
 import asyncio
 import os
 import random
 import threading
 import time
+import uuid
 from collections.abc import Callable, Coroutine, Iterator
 from typing import Any
 from unittest.mock import create_autospec
@@ -30,8 +32,9 @@ class RosHarness:
     """A driver node and an observer node on one executor, next to a running RoSys event loop."""
 
     def __init__(self, context: Context, loop: asyncio.AbstractEventLoop) -> None:
-        self.driver = rclpy.create_node('driver', context=context)
-        self._observer = rclpy.create_node('observer', context=context)
+        namespace = f'test_{uuid.uuid4().hex}'
+        self.driver = rclpy.create_node('driver', namespace=namespace, context=context)
+        self._observer = rclpy.create_node('observer', namespace=namespace, context=context)
         self._loop = loop
         self._executor = SingleThreadedExecutor(context=context)
         self._executor.add_node(self.driver)
