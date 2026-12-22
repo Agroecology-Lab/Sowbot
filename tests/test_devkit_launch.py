@@ -14,6 +14,7 @@ import yaml
 LAUNCH_FILE = Path(__file__).parents[1] / 'src' / 'devkit_bringup' / 'launch' / 'devkit.launch.py'
 BRIDGE_LAUNCH_FILE = LAUNCH_FILE.with_name('mavlink_bridge.launch.py')
 BRIDGE_SETUP_FILE = LAUNCH_FILE.parents[2] / 'devkit_mavlink_bridge' / 'setup.py'
+DRIVER_SETUP_FILE = LAUNCH_FILE.parents[2] / 'devkit_driver' / 'setup.py'
 ENV_KEYS = ('MAVLINK_ENDPOINT', 'NTRIP_ENABLED', 'MAP_ORIGIN_LAT', 'MAP_ORIGIN_LON', 'MAP_YAW_DEG',
             'GPS_PORT_ROVER', 'GPS_PORT_ROVER1', 'MCU_PORT', 'TMAP2_FILE', 'FOURREEL_URL')
 
@@ -322,6 +323,29 @@ class TestFourReelObstacleStop(unittest.TestCase):
         (source,) = params['observation_sources']
         self.assertEqual((params[source]['type'], params[source]['topic']), ('pointcloud', 'obstacle_points'))
         self.assertTrue(any(params[zone]['action_type'] == 'stop' for zone in params['polygons']))
+
+    def test_launch_loads_camera_configuration_for_the_installed_bridge(self):
+        """Match the camera parameter namespace and executable to the launch action."""
+        description = _description(FOURREEL_URL='http://cam.example')
+        (bridge,) = _nodes(description, package='devkit_driver', executable='fourreel_bridge')
+        (monitor,) = _nodes(description, executable='collision_monitor')
+        (camera_path,) = [
+            path for path in bridge.kwargs['parameters']
+            if isinstance(path, str) and Path(path).name == 'fourreel.yaml'
+        ]
+        camera = self._read_config(camera_path)[bridge.kwargs['name']]['ros__parameters']
+        (monitor_path,) = monitor.kwargs['parameters']
+        collision = self._read_config(monitor_path)[monitor.kwargs['name']]['ros__parameters']
+        self.assertEqual(camera['frame_id'], collision['base_frame_id'])
+        for name in ('fx', 'fy', 'cx', 'cy'):
+            with self.subTest(intrinsic=name):
+                self.assertEqual(camera[name], 0.0)
+
+        with patch('setuptools.setup') as setup:
+            runpy.run_path(str(DRIVER_SETUP_FILE))
+        scripts = setup.call_args.kwargs['entry_points']['console_scripts']
+        executable = bridge.kwargs['executable']
+        self.assertIn(f'{executable} = devkit_driver.fourreel_bridge:main', scripts)
 
     @staticmethod
     def _read_config(path):

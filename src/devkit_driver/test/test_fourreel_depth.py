@@ -13,6 +13,9 @@ from support import install_stubs
 
 install_stubs()
 
+from rclpy.qos import qos_profile_sensor_data  # noqa: E402
+from sensor_msgs.msg import PointCloud2  # noqa: E402
+
 from devkit_driver.fourreel_bridge import FourReelBridge  # noqa: E402
 from devkit_driver.fourreel_depth import FourReelClient, parse_depth_pgm, project  # noqa: E402
 
@@ -24,6 +27,7 @@ def _pgm(millimetres=1000):
 class Camera:
     def __init__(self):
         self.status = {'capture': True, 'mode': 'depth', 'frame': 1}
+        self.depth_payload = _pgm()
         self.requests = []
 
     def open(self, request, timeout):
@@ -31,7 +35,7 @@ class Camera:
         self.requests.append((path, request.data, dict(request.header_items())))
         if path == '/api/status':
             return io.BytesIO(json.dumps(self.status).encode())
-        return io.BytesIO(_pgm())
+        return io.BytesIO(self.depth_payload)
 
 
 class TestParseDepthPgm(unittest.TestCase):
@@ -43,6 +47,11 @@ class TestParseDepthPgm(unittest.TestCase):
     def test_truncated_image_is_refused(self):
         with self.assertRaises(ValueError):
             parse_depth_pgm(_pgm()[:-2])
+
+    def test_trailing_data_is_refused(self):
+        """Reject a complete image followed by an unexpected extra sample."""
+        with self.assertRaises(ValueError):
+            parse_depth_pgm(_pgm() + b'\x00\x01')
 
     def test_rejects_wrong_format_even_at_the_expected_byte_count(self):
         """Distinguish an unsupported header from a corrupt payload length."""
@@ -78,6 +87,13 @@ class TestProject(unittest.TestCase):
 
     def test_invalid_pixels_are_dropped(self):
         self.assertEqual(project(self.depth, (1.0, 1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 0.0)).shape, (0, 3))
+
+    def test_pitch_rotates_off_axis_point_before_mount_translation(self):
+        """At 90 degrees down, camera up becomes robot forward."""
+        self.depth[49, 82] = 4.0
+        points = project(self.depth, (8.0, 4.0, 80.0, 50.0), (0.25, -0.5, 5.0, 90.0))
+
+        np.testing.assert_allclose(points, [[1.25, -1.5, 1.0]], rtol=1e-6)
 
 
 class TestFourReelClient(unittest.TestCase):
@@ -161,6 +177,34 @@ class FakeTime:
 
 
 class TestFourReelBridgeConfiguration(unittest.TestCase):
+    def test_calibrated_bridge_registers_camera_poll_and_cloud_publisher(self):
+        """Honor the configured camera and poll rate when wiring ROS interfaces."""
+        parameters = {
+            'url': 'http://cam',
+            'auto_start': False,
+            'poll_rate_hz': 4.0,
+            'fx': 100.0,
+            'fy': 100.0,
+            'cx': 80.0,
+            'cy': 50.0,
+        }
+
+        def declare(name, default):
+            return SimpleNamespace(value=parameters.get(name, default))
+
+        with (
+            patch.object(FourReelBridge, 'declare_parameter', side_effect=declare, create=True),
+            patch.object(FourReelBridge, 'create_publisher', create=True) as publisher,
+            patch.object(FourReelBridge, 'create_timer', create=True) as timer,
+            patch('devkit_driver.fourreel_bridge.Node.__init__', return_value=None),
+            patch('devkit_driver.fourreel_bridge.FourReelClient') as client,
+        ):
+            bridge = FourReelBridge()
+
+        client.assert_called_once_with('http://cam', auto_start=False)
+        publisher.assert_called_once_with(PointCloud2, 'obstacle_points', qos_profile_sensor_data)
+        timer.assert_called_once_with(0.25, bridge._poll)
+
     def test_uncalibrated_camera_is_refused_before_opening_client(self):
         """Any unset calibration value prevents startup."""
         calibration = {'fx': 100.0, 'fy': 100.0, 'cx': 80.0, 'cy': 50.0}
@@ -259,6 +303,28 @@ class TestFourReelBridge(unittest.TestCase):
 
         self.bridge._poll()
         self.bridge._publisher.publish.assert_called_once()
+
+    def test_corrupt_depth_is_dropped_until_a_new_frame_arrives(self):
+        """A failed decode must not make a stalled camera appear fresh."""
+        camera = Camera()
+        self.bridge._client = FourReelClient('http://cam', opener=camera.open)
+        self.bridge._poll()
+
+        camera.status['frame'] = 2
+        camera.depth_payload = _pgm()[:-2]
+        self.bridge._poll()
+        self.bridge._publisher.publish.assert_not_called()
+
+        camera.depth_payload = _pgm(1500)
+        self.bridge._poll()
+        self.bridge._publisher.publish.assert_not_called()
+        camera.status['frame'] = 3
+        self.bridge._poll()
+
+        self.bridge._publisher.publish.assert_called_once()
+        (cloud,) = self.bridge._publisher.publish.call_args.args
+        self.assertEqual(cloud.width, 160 * 100)
+        self.assertEqual(struct.unpack_from('<f', bytes(cloud.data)), (1.5,))
 
     def test_fast_depth_publishes_cloud_with_acquisition_start_stamp(self):
         self._read_after(100_000_000)
