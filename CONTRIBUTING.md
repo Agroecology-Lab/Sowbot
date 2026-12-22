@@ -109,6 +109,8 @@ make pre-commit ruff mypy pylint test && pytest
 - Pre-commit hooks may modify files and exit non-zero; re-stage and re-run
 - CI auto-commits ruff fixes to pushed branches; pull before pushing again
 - Industrial CI (ROS 2 Jazzy build) runs in CI only
+- `make test-ros` runs the driver's safety handlers on real `rclpy` nodes.
+  It needs a sourced ROS 2 Jazzy environment with `requirements.txt` installed, for example the `ros:jazzy` container used in `test.yml`
 
 Write tests for:
 - New features
