@@ -1,0 +1,20 @@
+# 4reel stereo camera bridge. Loaded when FOURREEL_URL is set in .env.
+# Run the two-distance depth calibration on the 4reel dashboard first.
+fourreel_bridge:
+  ros__parameters:
+    # Intrinsics of the 160x100 left image (/api/left.bmp), in pixels. 0 = unset: the node refuses to start.
+    fx: 0.0
+    fy: 0.0
+    cx: 0.0
+    cy: 0.0
+    # Left camera pose in base_link, metres. Positive pitch looks down.
+    mount_x: 0.3
+    mount_y: 0.0
+    mount_z: 0.5
+    mount_pitch_deg: 0.0
+    frame_id: base_link
+    poll_rate_hz: 10.0
+    # Below this share of pixels with depth, nothing is published and the robot stops.
+    min_valid_fraction: 0.05
+    # Start depth capture if it is off.
+    auto_start: true

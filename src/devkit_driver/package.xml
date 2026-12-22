@@ -19,6 +19,7 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>gps_msgs</exec_depend>
   <exec_depend>pyserial</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
   <exec_depend>ros2launch</exec_depend>
   <exec_depend>tf_transformations</exec_depend>
 

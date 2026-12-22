@@ -76,6 +76,13 @@ def install_stubs() -> None:
             self.transform = SimpleNamespace(translation=SimpleNamespace(x=0.0, y=0.0, z=0.0),
                                              rotation=SimpleNamespace(x=0.0, y=0.0, z=0.0, w=1.0))
 
+    class PointCloud2(FakeMessage):
+        def __init__(self):
+            self.header = SimpleNamespace(stamp=None, frame_id='')
+
+    class PointField(FakeMessage):
+        FLOAT32 = 7
+
     qos_names = ('DurabilityPolicy', 'Duration', 'LivelinessPolicy', 'QoSProfile', 'ReliabilityPolicy')
     stubs = {
         'rclpy': _module('rclpy'),
@@ -90,10 +97,12 @@ def install_stubs() -> None:
         'nav_msgs.msg': _module('nav_msgs.msg', Odometry=type('Odometry', (FakeMessage,), {})),
         'sensor_msgs': _module('sensor_msgs'),
         'sensor_msgs.msg': _module('sensor_msgs.msg', NavSatFix=type('NavSatFix', (FakeMessage,), {}),
+                                   PointCloud2=PointCloud2, PointField=PointField,
                                    NavSatStatus=SimpleNamespace(STATUS_NO_FIX=-1, STATUS_FIX=0)),
         'std_msgs': _module('std_msgs'),
         'std_msgs.msg': _module('std_msgs.msg', Bool=Bool, Empty=Empty),
     }
+    stubs['rclpy.qos'].qos_profile_sensor_data = object()
     stubs.update(_optional_stubs())
     for name, module in stubs.items():
         sys.modules.setdefault(name, module)

@@ -17,7 +17,7 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def _nav2_nodes(params_file, use_sim_time):
+def _nav2_nodes(params_file, use_sim_time, smoother_output='cmd_vel'):
     """Explicit Nav2 node declarations — runs in BOTH sim and real-hardware
     modes now (previously real-hardware only, gated by real_condition).
 
@@ -38,7 +38,7 @@ def _nav2_nodes(params_file, use_sim_time):
     omit collision_monitor, which requires observation_sources (a sensor)
     and throws InvalidParameterValueException on startup in Nav2 Jazzy when
     no sensor is configured — even with observation_sources: [] in the YAML.
-    Re-add collision_monitor here once a lidar or ultrasonic is wired up.
+    _obstacle_stop_nodes() adds it when a camera is configured.
 
     Remappings mirror those in navigation_launch.py:
       cmd_vel -> cmd_vel_nav  (controller_server, behavior_server)
@@ -107,7 +107,7 @@ def _nav2_nodes(params_file, use_sim_time):
             package='nav2_velocity_smoother',
             executable='velocity_smoother',
             name='velocity_smoother',
-            remappings=[*remappings, ('cmd_vel', 'cmd_vel_nav'), ('cmd_vel_smoothed', 'cmd_vel')],
+            remappings=[*remappings, ('cmd_vel', 'cmd_vel_nav'), ('cmd_vel_smoothed', smoother_output)],
             output='screen',
             parameters=[{'use_sim_time': use_sim_time_param}, params_file],
             arguments=['--ros-args', '--log-level', 'info'],
@@ -118,9 +118,7 @@ def _nav2_nodes(params_file, use_sim_time):
             name='docking_server',
             **common,
         ),
-        # collision_monitor intentionally omitted — no sensor available.
-        # Add it back here with a proper params_file entry once a lidar
-        # or ultrasonic is connected.
+        # collision_monitor is not here: it needs a sensor. See _obstacle_stop_nodes().
         Node(
             package='nav2_lifecycle_manager',
             executable='lifecycle_manager',
@@ -211,7 +209,7 @@ def _kill_fake_nav2_action(sim_condition):
     )
 
 
-def _topo_nav_nodes(tmap2_file, sim, sim_condition, devkit_bringup_pkg):
+def _topo_nav_nodes(tmap2_file, sim, sim_condition, devkit_bringup_pkg, smoother_output='cmd_vel'):
     """Inlined topo nav stack with real Nav2 as the navigation backend in
     BOTH sim and real-hardware modes.
 
@@ -284,7 +282,7 @@ def _topo_nav_nodes(tmap2_file, sim, sim_condition, devkit_bringup_pkg):
         # manager brings up — it must match the nodes declared in
         # _nav2_nodes().
         TimerAction(period=2.0, actions=_nav2_nodes(
-            nav2_params, use_sim_time=sim)),
+            nav2_params, use_sim_time=sim, smoother_output=smoother_output)),
 
         # 4. Topological navigation server (delayed 3 s)
         TimerAction(period=3.0, actions=[
@@ -333,6 +331,35 @@ def _sim_true(sim):
     so every launch site reads sim the same way, as in sim:=True or sim:=1.
     """
     return ["'", sim, "'.strip().lower() in ('true', '1')"]
+
+
+def _obstacle_stop_nodes(devkit_bringup_pkg, url):
+    """4reel depth bridge plus collision_monitor, with its own lifecycle manager."""
+    config = os.path.join(devkit_bringup_pkg, 'config')
+    collision_config = os.path.join(config, 'collision_monitor.yaml')
+    return [
+        Node(
+            package='devkit_driver',
+            executable='fourreel_bridge',
+            name='fourreel_bridge',
+            parameters=[os.path.join(config, 'fourreel.yaml'), collision_config, {'url': url}],
+            output='screen',
+        ),
+        Node(
+            package='nav2_collision_monitor',
+            executable='collision_monitor',
+            name='collision_monitor',
+            parameters=[collision_config],
+            output='screen',
+        ),
+        Node(
+            package='nav2_lifecycle_manager',
+            executable='lifecycle_manager',
+            name='lifecycle_manager_obstacle',
+            parameters=[{'autostart': True, 'node_names': ['collision_monitor']}],
+            output='screen',
+        ),
+    ]
 
 
 def _map_origin():
@@ -429,6 +456,12 @@ def generate_launch_description():
     sim = LaunchConfiguration('sim')
     sim_condition  = IfCondition(sim)
     real_condition = UnlessCondition(sim)
+
+    # FOURREEL_URL inserts collision_monitor between velocity_smoother and cmd_vel (real only).
+    fourreel_url = os.getenv('FOURREEL_URL', '').strip()
+    smoother_output = PythonExpression(
+        ["'cmd_vel' if (", *_sim_true(sim), ") or not ", str(bool(fourreel_url)), " else 'cmd_vel_smoothed'"]
+    )
 
     gps_enabled = PythonExpression(
         ["'", rover_port, "' != 'virtual' and '", gps_type, "' == 'ublox'"]
@@ -744,4 +777,10 @@ def generate_launch_description():
         ),
 
         # ── Topological Navigation ───────────────────────────────────────────
-    *_topo_nav_nodes(tmap2_file, sim, sim_condition, devkit_bringup_pkg)])
+        # ── 4reel obstacle stop (real hardware only) ─────────────────────────
+        *([GroupAction(
+            condition=real_condition,
+            actions=_obstacle_stop_nodes(devkit_bringup_pkg, fourreel_url),
+        )] if fourreel_url else []),
+
+    *_topo_nav_nodes(tmap2_file, sim, sim_condition, devkit_bringup_pkg, smoother_output)])
