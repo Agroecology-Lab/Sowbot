@@ -2,8 +2,7 @@
 import logging
 import sys
 import types
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock
 
 with mock.patch.dict(sys.modules, {
     'rclpy': types.ModuleType('rclpy'),
@@ -14,7 +13,7 @@ with mock.patch.dict(sys.modules, {
 LOGGER_NAME = 'devkit_ui_log_forwarding_test'
 
 
-class TestRosLogForwarding(unittest.TestCase):
+class TestRosLogForwarding(TestCase):
     def setUp(self) -> None:
         """Forward a private logger tree to a node whose ROS logger is a mock."""
         self.python_logger = logging.getLogger(LOGGER_NAME)
@@ -133,4 +132,4 @@ class TestRosLogForwarding(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    main()

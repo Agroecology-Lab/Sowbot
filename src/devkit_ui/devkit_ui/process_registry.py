@@ -67,10 +67,12 @@ def kill_group(proc, grace: float = 5.0) -> None:
         except subprocess.TimeoutExpired:
             os.killpg(pgid, signal.SIGKILL)
     except ProcessLookupError:
+        # The process group has already exited.
         pass
     try:
         proc.wait(timeout=2)
     except subprocess.TimeoutExpired:
+        # Best effort: stop waiting even if the process has not been reaped.
         pass
 
 
@@ -112,6 +114,7 @@ def ensure_xvfb(display: str, daemons: list) -> None:
             try:
                 os.remove(path)
             except OSError:
+                # The stale file is already gone or cannot be removed.
                 pass
     daemons.append(spawn_logged(
         ['Xvfb', display, '-screen', '0', '1920x1080x24', '-nolisten', 'tcp'],

@@ -476,6 +476,7 @@ def main(args=None):
         executor.add_node(node)
         executor.spin()
     except KeyboardInterrupt:
+        # Ctrl+C is the normal way to stop this; exit quietly.
         pass
     finally:
         try:

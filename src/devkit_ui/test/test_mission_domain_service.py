@@ -7,7 +7,8 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 try:
-    import std_msgs.msg  # noqa: F401  # pylint: disable=unused-import
+    import std_msgs.msg
+    assert std_msgs.msg  # probe: the real ROS messages are installed
 except ImportError:  # ROS message packages not installed (e.g. plain unit-test environments)
     class _Msg:
         """Stand in for a std_msgs message with a data field."""

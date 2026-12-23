@@ -1,7 +1,6 @@
 """Unit tests for the extracted recon-to-contour planning pipeline."""
 
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock
 
 import numpy as np
 
@@ -9,7 +8,7 @@ from devkit_f2c_planner.f2c_planner import f2c_xy_to_latlon
 from devkit_ui import row_planning
 
 
-class TestContourPipeline(unittest.TestCase):
+class TestContourPipeline(TestCase):
     def setUp(self) -> None:
         """Keep projection real while isolating expensive DEM and planner stages."""
         self.anchor = (48.0046, 3.6644)
@@ -154,4 +153,4 @@ class TestContourPipeline(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    main()

@@ -113,6 +113,7 @@ async def simulate(routes, loss, seed, scale=0.1, timeout=300, graph=None, delay
     try:
         await asyncio.wait_for(asyncio.gather(*(launch(a) for a in agents)), timeout * scale)
     except asyncio.TimeoutError:
+        # Time limit reached; carry on with whatever state the run got to.
         pass
     return dict(done=all(a.done for a in agents), sep=world.min_sep, sep_live=world.min_live,
                 sep_parked=world.min_parked, pair=world.pair, frames=bus.frames, lost=bus.lost,

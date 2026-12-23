@@ -1,8 +1,7 @@
 """Unit tests for the clock, timer and TF adapters introduced for telemetry."""
 import sys
 import types
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock
 
 
 def stub_module(name, **attributes):
@@ -19,7 +18,7 @@ with mock.patch.dict(sys.modules, {
     from devkit_ui import ros_gateway
 
 
-class TestTelemetryGateway(unittest.TestCase):
+class TestTelemetryGateway(TestCase):
     def setUp(self):
         """Supply strict test-owned ROS boundaries for each gateway instance."""
         self.node = mock.Mock()
@@ -205,4 +204,4 @@ class TestTelemetryGateway(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    main()

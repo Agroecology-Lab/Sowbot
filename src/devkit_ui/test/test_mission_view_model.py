@@ -6,12 +6,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import test_mission_domain_service  # noqa: F401  # pylint: disable=unused-import
+import test_mission_domain_service
 from devkit_ui.application_services.mission_application_service import MissionApplicationService
 from devkit_ui.domain_services.mission_domain_service import MissionError, resolve_steps
 from devkit_ui.missions import MissionStore
 from devkit_ui.topo_results import NavUpdate
 from devkit_ui.view_models.mission_view_model import MissionViewModel
+
+assert test_mission_domain_service  # stubs std_msgs when ROS is absent
 
 
 def row_node(name, row_id, role):

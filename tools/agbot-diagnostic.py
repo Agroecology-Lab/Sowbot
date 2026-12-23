@@ -163,6 +163,7 @@ if __name__ == "__main__":
     try:
         curses.wrapper(draw)
     except KeyboardInterrupt:
+        # Ctrl+C is the normal way to stop this; exit quietly.
         pass
 
     print("\n" + "═"*75)

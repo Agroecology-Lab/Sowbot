@@ -134,6 +134,9 @@ class FakeTimer:
 class FakeContext(list):
     """Element stack that also exposes the page client, like nicegui's ui.context."""
 
+    __eq__ = list.__eq__  # still compares as the element stack
+    __hash__ = None  # mutable, like any list
+
     def __init__(self) -> None:
         super().__init__()
         self.disconnect_handlers = []

@@ -17,8 +17,7 @@ import importlib.util
 import io
 import sys
 import types
-import unittest
-from unittest import mock
+from unittest import TestCase, mock
 
 LAT0, LON0 = 55.0, -1.5
 
@@ -46,7 +45,7 @@ def to_xy(points_ll: list, lat0: float = LAT0, lon0: float = LON0) -> list:
     return [planner.f2c_latlon_to_xy(lat, lon, lat0, lon0) for lat, lon in points_ll]
 
 
-def silence_planner_log(test: unittest.TestCase) -> None:
+def silence_planner_log(test: TestCase) -> None:
     """The planner logs to stderr with print(); keep test output clean."""
     patcher = mock.patch('sys.stderr', new_callable=io.StringIO)
     patcher.start()

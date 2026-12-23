@@ -7,8 +7,7 @@ fields2cover's own swath generation.
 """
 # pylint: disable=protected-access
 import math
-import unittest
-from unittest import mock
+from unittest import TestCase, main, mock
 
 from devkit_f2c_planner.f2c_test_helpers import LAT0, LON0, FakeF2C, planner, silence_planner_log, to_ll, to_xy
 
@@ -18,7 +17,7 @@ ROWS_XY = [[(0.0, y), (100.0, y)] for y in (5.0, 15.0, 25.0, 35.0)]
 TOLERANCE_M = 1e-3
 
 
-class RunF2CTest(unittest.TestCase):
+class RunF2CTest(TestCase):
 
     def setUp(self):
         silence_planner_log(self)
@@ -158,4 +157,4 @@ class RunF2CTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main()
+    main()

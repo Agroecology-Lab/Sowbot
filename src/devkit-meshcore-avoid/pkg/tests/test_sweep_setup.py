@@ -1,4 +1,5 @@
 """Route generation for the maize sweep. The sweep itself is not run here: it uses wall-clock timing."""
+from pathlib import Path
 import json
 import math
 import os
@@ -35,7 +36,7 @@ def test_too_many_robots_is_infeasible():
 
 def _with_docks(tmp_path, names):
     """The fixture plus dock nodes, each joined to one row exit."""
-    d = json.load(open(FIXTURE))
+    d = json.loads(Path(FIXTURE).read_text())
     outs = sorted(n for n in d["nodes"] if n.endswith("_OUT"))
     for k, name in enumerate(names):
         x, y = d["nodes"][outs[k]]["xy"]

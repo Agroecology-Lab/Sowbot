@@ -115,6 +115,7 @@ def main(args=None):
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
+        # Ctrl+C is the normal way to stop this; exit quietly.
         pass
     finally:
         node.destroy_node()

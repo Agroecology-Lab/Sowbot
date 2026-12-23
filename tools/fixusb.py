@@ -275,6 +275,7 @@ def detect_jetson() -> bool:
             if 'jetson' in model or 'nvidia' in model:
                 return True
         except OSError:
+            # Model file unreadable; fall through to the other checks.
             pass
     return False
 

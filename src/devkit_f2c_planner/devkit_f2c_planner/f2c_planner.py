@@ -36,8 +36,6 @@ from shapely.ops import unary_union
 # repo doesn't pin a shapely version — it's installed generically in the
 # Dockerfile, same as fields2cover — so this is flagged here rather than
 # discovered as a cryptic AttributeError on an older pin.
-_SHAPELY_OFFSET_CURVE_MIN_VERSION = '2.0'
-
 
 def f2c_latlon_to_xy(lat: float, lon: float,
                       lat0: float, lon0: float) -> tuple[float, float]:

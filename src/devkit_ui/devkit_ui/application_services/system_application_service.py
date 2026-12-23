@@ -203,6 +203,7 @@ class SystemApplicationService:
         try:
             stop_all(daemons)
         except OSError:
+            # Best-effort cleanup of RViz daemons.
             pass
 
     def _launch_medkit(self) -> tuple[Any, str]:

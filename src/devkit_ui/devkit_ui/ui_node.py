@@ -258,6 +258,7 @@ def ros_main() -> None:
     try:
         rclpy.spin(node)
     except ExternalShutdownException:
+        # ROS is shutting down from outside; exit quietly.
         pass
 
 

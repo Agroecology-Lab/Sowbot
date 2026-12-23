@@ -7,8 +7,10 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 # Imported before the patched block so the cards and every other test module share one registry.
-from devkit_ui import process_registry  # noqa: F401  # pylint: disable=unused-import
+from devkit_ui import process_registry
 from test_run_ui import FakeElement, fake_ui
+
+assert process_registry  # imported early so every module shares one registry
 
 
 class PageUi:

@@ -31,11 +31,11 @@ import statistics
 import sys
 import time
 from collections import defaultdict
+from contextlib import nullcontext
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from sowbot_avoid.graph import Graph          # noqa: E402
 from sowbot_avoid import vclock               # noqa: E402
 from sowbot_avoid.sim import simulate         # noqa: E402
 from sowbot_avoid.topo import load_topo       # noqa: E402
@@ -324,24 +324,24 @@ def main():
           f"({topo.n_two_way} two-way), {len(topo.zero_length)} zero-length, ids {topo.digest} "
           f"({'stored in map' if topo.ids_stored else 'assigned by sorted name'}), "
           f"{len(topo.docks)} docks")
-    out = open(a.jsonl, "w") if a.jsonl else None
-    rows, skipped = [], set()
-    jobs = [(sc, n, lo, s) for sc in a.scenario for n in a.robots for lo in a.loss
-            for s in range(a.seed0, a.seed0 + a.seeds)]
-    for i, (sc, n, lo, s) in enumerate(jobs, 1):
-        if (sc, n) in skipped:
-            continue
-        try:
-            r = run_one(topo, sc, n, lo, s, a)
-        except Infeasible as e:
-            skipped.add((sc, n))
-            print(f"skip {sc} n={n}: {e}", file=sys.stderr)
-            continue
-        rows.append(r)
-        if out:
-            out.write(json.dumps({k: (None if v == math.inf else v) for k, v in r.items()}) + "\n")
-            out.flush()
-        print(f"\r{i}/{len(jobs)}", end="", file=sys.stderr, flush=True)
+    with open(a.jsonl, "w") if a.jsonl else nullcontext() as out:
+        rows, skipped = [], set()
+        jobs = [(sc, n, lo, s) for sc in a.scenario for n in a.robots for lo in a.loss
+                for s in range(a.seed0, a.seed0 + a.seeds)]
+        for i, (sc, n, lo, s) in enumerate(jobs, 1):
+            if (sc, n) in skipped:
+                continue
+            try:
+                r = run_one(topo, sc, n, lo, s, a)
+            except Infeasible as e:
+                skipped.add((sc, n))
+                print(f"skip {sc} n={n}: {e}", file=sys.stderr)
+                continue
+            rows.append(r)
+            if out:
+                out.write(json.dumps({k: (None if v == math.inf else v) for k, v in r.items()}) + "\n")
+                out.flush()
+            print(f"\r{i}/{len(jobs)}", end="", file=sys.stderr, flush=True)
     print(file=sys.stderr)
     if rows:
         report(rows, a.clearance)

@@ -142,6 +142,7 @@ def ros_main(system: System) -> None:
     try:
         rclpy.spin(devkit_driver)
     except (ExternalShutdownException, KeyboardInterrupt):
+        # Ctrl+C is the normal way to stop this; exit quietly.
         pass
     finally:
         # destroy_node() (closes the ReconDEMLogger CSV handle, see its

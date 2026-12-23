@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import os
 
@@ -39,7 +40,7 @@ def test_digest_changes_when_ids_shift():
 
 
 def test_duplicate_stored_ids_rejected(tmp_path):
-    d = json.load(open(FIXTURE))
+    d = json.loads(Path(FIXTURE).read_text())
     for v in d["nodes"].values():
         v["id"] = 7
     p = tmp_path / "dup.json"
@@ -49,7 +50,7 @@ def test_duplicate_stored_ids_rejected(tmp_path):
 
 
 def test_zero_length_edge_reported(tmp_path):
-    d = json.load(open(FIXTURE))
+    d = json.loads(Path(FIXTURE).read_text())
     names = sorted(d["nodes"])
     d["nodes"][names[1]]["xy"] = d["nodes"][names[0]]["xy"]
     d["edges"].append([names[0], names[1]])
@@ -60,7 +61,7 @@ def test_zero_length_edge_reported(tmp_path):
 
 
 def test_partial_stored_ids_rejected(tmp_path):
-    d = json.load(open(FIXTURE))
+    d = json.loads(Path(FIXTURE).read_text())
     del d["nodes"][sorted(d["nodes"])[0]]["id"]
     p = tmp_path / "partial.json"
     p.write_text(json.dumps(d))

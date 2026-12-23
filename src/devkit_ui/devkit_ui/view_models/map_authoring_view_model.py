@@ -1,7 +1,6 @@
 """Run-tab map authoring: drop and track nodes, choose the row action, delete nodes and rows."""
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -20,9 +19,6 @@ if TYPE_CHECKING:
     from devkit_ui.application_services.track_application_service import TrackApplicationService
     from devkit_ui.view_models.run_view_model import RunViewModel
     from devkit_ui.view_models.topology_view_model import TopologyViewModel
-
-_LOG = logging.getLogger(__name__)
-
 
 class MapAuthoringViewModel:
     """Edits the live map from the Run tab and reports progress in RunViewModel's state.
