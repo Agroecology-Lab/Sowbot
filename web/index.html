@@ -83,7 +83,7 @@ py.FS.writeFile('/lib/devkit_f2c_planner/f2c_planner.py',await (await fetch('f2c
 py.runPython("import sys;sys.path.insert(0,'/lib')");
 py.runPython(SNAKE);
 $('go').disabled=false;msg('Ready. Draw a field polygon.');
-}catch(e){msg('Failed to load: '+e);console.error(e)}})();
+}catch(e){msg('Failed to load: '+e);console.error(e);}})();
 
 // ---- DEM ----
 const EPSG={27700:'+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m +no_defs'};
@@ -114,20 +114,20 @@ const Wo=mx>=my?1024:Math.max(2,Math.round(1024*mx/my)),Ho=mx>=my?Math.max(2,Mat
 csx=mx/Wo,csy=my/Ho,E=new Float32Array(Wo*Ho),a0=ym(lat1),a1=ym(lat0);
 let mn=Infinity,mxz=-Infinity;
 for(let j=0;j<Ho;j++){const lat=yl(a0+(a1-a0)*(j+.5)/Ho);
-for(let i=0;i<Wo;i++){const e=at(lat,lon0+(lon1-lon0)*(i+.5)/Wo);E[j*Wo+i]=e;if(e<mn)mn=e;if(e>mxz)mxz=e}}
+for(let i=0;i<Wo;i++){const e=at(lat,lon0+(lon1-lon0)*(i+.5)/Wo);E[j*Wo+i]=e;if(e<mn)mn=e;if(e>mxz)mxz=e;}}
 if(!isFinite(mn))throw Error('DEM does not return any valid elevations (check CRS/nodata)');
 const cv=document.createElement('canvas');cv.width=Wo;cv.height=Ho;const cx=cv.getContext('2d'),img=cx.createImageData(Wo,Ho);
 for(let j=0;j<Ho;j++)for(let i=0;i<Wo;i++){const n=j*Wo+i,e=E[n];if(isNaN(e))continue;
 const g=(ii,jj)=>{const v=E[Math.min(Ho-1,Math.max(0,jj))*Wo+Math.min(Wo-1,Math.max(0,ii))];return isNaN(v)?e:v};
 const dx=(g(i+1,j)-g(i-1,j))/(2*csx),dy=(g(i,j-1)-g(i,j+1))/(2*csy),
 sh=Math.min(1,Math.max(0,(.5*dx-.5*dy+.707)/Math.sqrt(1+dx*dx+dy*dy))),c=colour((e-mn)/((mxz-mn)||1));
-img.data.set([c[0]*(.35+.65*sh),c[1]*(.35+.65*sh),c[2]*(.35+.65*sh),255],n*4)}
+img.data.set([c[0]*(.35+.65*sh),c[1]*(.35+.65*sh),c[2]*(.35+.65*sh),255],n*4);}
 cx.putImageData(img,0,0);
 if(demLayer)map.removeLayer(demLayer);
 const b=[[lat0,lon0],[lat1,lon1]];
 demLayer=L.imageOverlay(cv.toDataURL(),b,{pane:'dem',opacity:+$('do').value}).addTo(map);map.fitBounds(b);
 dem={at};msg(`DEM loaded: ${mn.toFixed(0)} to ${mxz.toFixed(0)} m. Draw a field inside it.`);
-}catch(e){dem=null;msg('DEM error: '+e.message);console.error(e)}};
+}catch(e){dem=null;msg('DEM error: '+e.message);console.error(e);}};
 const loadSurvey=t=>{
 try{const r=t.trim().split(/\r?\n/),h=r[0].split(',').map(x=>x.trim()),i=['lat','lon','alt'].map(c=>h.indexOf(c));
 if(i.includes(-1))throw Error('expected columns stamp,lat,lon,alt,x,y');
@@ -137,7 +137,7 @@ recon=t;survey.clearLayers();const st=Math.ceil(pts.length/1500);
 pts.filter((_,k)=>k%st==0).forEach(p=>L.circleMarker([p[0],p[1]],{radius:2,color:'#0f0',weight:1,fillOpacity:.8}).addTo(survey));
 map.fitBounds(L.latLngBounds(pts.map(p=>[p[0],p[1]])));
 const z=pts.map(p=>p[2]);msg(`Survey: ${pts.length} points, ${Math.min(...z).toFixed(1)} to ${Math.max(...z).toFixed(1)} m. Draw the field inside it, tick Contour rows, then Plan.`);
-}catch(e){recon=null;msg('Survey error: '+e.message)}};
+}catch(e){recon=null;msg('Survey error: '+e.message);}};
 let surveySelection=0;
 $('rc').onchange=async ev=>{const selection=++surveySelection,f=ev.target.files[0];
 if(f){const t=await f.text();if(selection===surveySelection)loadSurvey(t)}};

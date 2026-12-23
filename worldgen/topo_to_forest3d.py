@@ -215,6 +215,7 @@ def extract_rows(nodes):
         try:
             rid = int(rid)
         except (TypeError, ValueError):
+            # Keep the raw value for a non-numeric row id.
             pass
         by_rid.setdefault(rid, {})[nd['row_role'] or name] = nd
         members_by_rid.setdefault(rid, []).append(nd)
@@ -300,6 +301,7 @@ def read_ground_mesh_extent():
                     if xs:
                         return min(xs), max(xs), min(ys), max(ys)
             except (OSError, ValueError, _struct.error, IndexError):
+                # Unreadable or malformed mesh; fall through to the fallback below.
                 pass
             text = p.read_text(errors='ignore')
             xs, ys = [], []

@@ -330,10 +330,10 @@ def generate_launch_description():
     # invocation text (which contains "[g]z sim", not "gz sim").
     preflight_pkill = ExecuteProcess(
         cmd=['/bin/bash', '-c',
-             'pkill -f "[g]z sim" || true; '
-             'pkill -f "[r]os_gz_sim" || true; '
-             'pkill -f "[p]arameter_bridge" || true; '
-             'pkill -f "[f]ake_nav2_server" || true'],
+             ('pkill -f "[g]z sim" || true; '
+              'pkill -f "[r]os_gz_sim" || true; '
+              'pkill -f "[p]arameter_bridge" || true; '
+              'pkill -f "[f]ake_nav2_server" || true')],
         name='preflight_pkill',
         output='screen',
     )
@@ -419,14 +419,14 @@ def generate_launch_description():
     clock_gate = ExecuteProcess(
         cmd=[
             '/bin/bash', '-c',
-            'start_ts=$SECONDS; '
-            'if timeout 240 ros2 topic echo /clock --once >/dev/null 2>&1; then '
-            '  echo "[clock_gate] /clock live after $((SECONDS-start_ts))s"; '
-            'else '
-            '  echo "[clock_gate] ERROR: no /clock after $((SECONDS-start_ts))s '
-            '(gz sim, spawn or ros_gz_bridge did not come up) — '
-            'not starting Nav2/fusioncore"; exit 1; '
-            'fi',
+            ('start_ts=$SECONDS; '
+             'if timeout 240 ros2 topic echo /clock --once >/dev/null 2>&1; then '
+             '  echo "[clock_gate] /clock live after $((SECONDS-start_ts))s"; '
+             'else '
+             '  echo "[clock_gate] ERROR: no /clock after $((SECONDS-start_ts))s '
+             '(gz sim, spawn or ros_gz_bridge did not come up) — '
+             'not starting Nav2/fusioncore"; exit 1; '
+             'fi'),
         ],
         name='clock_gate',
         output='screen',
@@ -562,22 +562,22 @@ def generate_launch_description():
     fix_map_to_odom = ExecuteProcess(
         cmd=[
             '/bin/bash', '-c',
-            'SPAWN_FILE=/workspace/spawn_pose.txt; '
-            'if [ ! -f "$SPAWN_FILE" ]; then '
-            '  echo "[map_to_odom_fixer] WARNING: $SPAWN_FILE missing — '
-            'leaving boot-time identity map->odom (alignment will be wrong)"; '
-            'else '
-            '  read -r SPAWN_X SPAWN_Y SPAWN_Z < "$SPAWN_FILE"; '
-            '  echo "[map_to_odom_fixer] spawn ($SPAWN_X, $SPAWN_Y) from $SPAWN_FILE"; '
-            '  echo "[map_to_odom_fixer] killing stale boot-time map->odom static"; '
-            '  pkill -f "static_transform_publishe[r].*__node:=map_to_odom_static" || true; '
-            '  sleep 1; '
-            '  exec ros2 run tf2_ros static_transform_publisher '
-            '    --x "$SPAWN_X" --y "$SPAWN_Y" --z 0 '
-            '    --qx 0 --qy 0 --qz 0 --qw 1 '
-            '    --frame-id map --child-frame-id odom '
-            '    --ros-args -r __node:=map_to_odom_fixed; '
-            'fi'
+            ('SPAWN_FILE=/workspace/spawn_pose.txt; '
+             'if [ ! -f "$SPAWN_FILE" ]; then '
+             '  echo "[map_to_odom_fixer] WARNING: $SPAWN_FILE missing — '
+             'leaving boot-time identity map->odom (alignment will be wrong)"; '
+             'else '
+             '  read -r SPAWN_X SPAWN_Y SPAWN_Z < "$SPAWN_FILE"; '
+             '  echo "[map_to_odom_fixer] spawn ($SPAWN_X, $SPAWN_Y) from $SPAWN_FILE"; '
+             '  echo "[map_to_odom_fixer] killing stale boot-time map->odom static"; '
+             '  pkill -f "static_transform_publishe[r].*__node:=map_to_odom_static" || true; '
+             '  sleep 1; '
+             '  exec ros2 run tf2_ros static_transform_publisher '
+             '    --x "$SPAWN_X" --y "$SPAWN_Y" --z 0 '
+             '    --qx 0 --qy 0 --qz 0 --qw 1 '
+             '    --frame-id map --child-frame-id odom '
+             '    --ros-args -r __node:=map_to_odom_fixed; '
+             'fi')
         ],
         name='map_to_odom_fixer',
         output='screen',

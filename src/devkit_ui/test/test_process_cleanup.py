@@ -5,12 +5,11 @@ import os
 import signal
 import subprocess
 import sys
-import unittest
 from pathlib import Path
-from unittest import mock
+from unittest import TestCase, mock
 
 
-class TestProcessCleanup(unittest.TestCase):
+class TestProcessCleanup(TestCase):
     def setUp(self):
         source = Path(__file__).parent.parent / 'devkit_ui' / 'process_registry.py'
         tree = ast.parse(source.read_text(encoding='utf-8'))

@@ -98,8 +98,8 @@ function frame(){
   adv();
   const cs=getComputedStyle(document.body),fg=cs.color,ln=cs.getPropertyValue('--ln');
   cx.clearRect(0,0,cv.width,cv.height);cx.lineWidth=1;cx.strokeStyle=ln;cx.fillStyle=ln;
-  for(const [a,b] of D.edges){const p=px(D.xy[a]),q=px(D.xy[b]);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke()}
-  for(const i of ids){const p=px(D.xy[i]);cx.fillRect(p[0]-2,p[1]-2,4,4)}
+  for(const [a,b] of D.edges){const p=px(D.xy[a]),q=px(D.xy[b]);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke();}
+  for(const i of ids){const p=px(D.xy[i]);cx.fillRect(p[0]-2,p[1]-2,4,4);}
   let n=0,lost=0;const heard={};
   for(const [tt,r,l,nd] of run.tx){
     if(tt>t)break;
@@ -127,7 +127,7 @@ function frame(){
   for(const r of Object.keys(run.routes)){
     const {p,mv}=pos(r,t),c=px(p),f=run.fin[r]<=t,col=f?'#888':COL[(r-1)%COL.length];
     cx.beginPath();cx.arc(c[0],c[1],.5*sc,0,7);cx.lineWidth=2;cx.strokeStyle=col;
-    if(mv||f){cx.fillStyle=col;cx.globalAlpha=f?.35:.8;cx.fill();cx.globalAlpha=1}
+    if(mv||f){cx.fillStyle=col;cx.globalAlpha=f?.35:.8;cx.fill();cx.globalAlpha=1;}
     cx.stroke();cx.fillStyle=fg;cx.font='12px system-ui';cx.textAlign='center';cx.fillText(r,c[0],c[1]+4);
   }
   const ss=run.ss.filter(x=>x[0]<=t).length;

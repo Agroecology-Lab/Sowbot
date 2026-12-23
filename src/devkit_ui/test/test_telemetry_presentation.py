@@ -6,7 +6,8 @@ from unittest.mock import Mock
 
 import test_telemetry_services as fixtures
 from devkit_ui.view_models.telemetry_view_model import TelemetryViewModel
-from test_telemetry_services import TelemetryApplicationService
+
+TelemetryApplicationService = fixtures.TelemetryApplicationService
 
 
 class TestTelemetryPresentation(unittest.TestCase):

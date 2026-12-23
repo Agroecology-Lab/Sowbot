@@ -259,6 +259,7 @@ class PlanViewModel:
                 try:
                     rows[int(row_id)] = node.name
                 except (TypeError, ValueError):
+                    # Skip rows whose row_id is not a number.
                     pass
         return rows
 

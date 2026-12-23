@@ -130,6 +130,7 @@ class DevkitManager:
                 if vendor_file.exists() and vendor_file.read_text().strip() == '1546':
                     ifaces.append(entry.name)
             except Exception:
+                # Best-effort hardware probe; an unreadable entry just means "not found".
                 pass
         return ifaces
 
@@ -236,6 +237,7 @@ class DevkitManager:
                     if parts[3].split('/')[0] in CROSSOVER_PEERS:
                         return parts[1]
         except Exception:
+            # Best-effort hardware probe; an unreadable entry just means "not found".
             pass
         return None
 
@@ -443,6 +445,7 @@ class DevkitManager:
                             ublox_ifaces = [f'{dev.name}:1.0', f'{dev.name}:1.1']
                             break
                     except Exception:
+                        # Best-effort hardware probe; an unreadable entry just means "not found".
                         pass
                 if ublox_ifaces:
                     self._log("Binding cdc_acm for GPS detection...")

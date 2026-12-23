@@ -21,7 +21,6 @@ def test_loss_20_seed_2():
 def test_react_stops_part_way_and_retreats_when_a_peer_claims_the_edge():
     """Two robots set off head-on on one corridor without having heard each other (their first frames
     are lost): without react they meet, with react they stop and retreat to the node they left."""
-    import asyncio
     import random
     from sowbot_avoid.agent import Agent
     from sowbot_avoid.frame import Frame

@@ -78,6 +78,7 @@ def install_stubs() -> None:
 
     class PointCloud2(FakeMessage):
         def __init__(self):
+            super().__init__()
             self.header = SimpleNamespace(stamp=None, frame_id='')
 
     class PointField(FakeMessage):
