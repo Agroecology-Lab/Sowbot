@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  Reference dimensions 
+  Reference dimensions
     track ground length   ≈ 1.035 m
     overall body width     ≈ 0.940 m
     overall height         ≈ 0.520 m (chassis) + mast
@@ -604,7 +604,10 @@
 
       <tracks_separation>${track_sep}</tracks_separation>
       <tracks_height>${drive_radius}</tracks_height>
-      <steering_efficiency>0.5</steering_efficiency>
+      <!-- At 0.5 the inner track stops at a 0.70 m curve radius and reverses on
+           tighter curves, and the robot can freeze. At 1.0 that radius is 0.35 m,
+           but the robot turns more slowly for the same command. -->
+      <steering_efficiency>1.0</steering_efficiency>
 
       <!-- Explicit global topic; without this the plugin defaults to
            /model/{entity_name}/cmd_vel which the bridge does not route. -->

@@ -23,6 +23,11 @@
 #      nodes exactly, so the entry is also gone here. Restore both
 #      together when a sim dock is added.
 #
+#   4. rotate_to_heading_min_angle: 0.785 -> 0.35
+#      On tight curves the simulated inner track stops or reverses and the
+#      robot can freeze, so turn on the spot sooner. Works together with
+#      steering_efficiency in sowbot_01.xacro.
+#
 # collision_monitor is absent for the same reason as in nav2_params.yaml:
 # Nav2 Jazzy throws InvalidParameterValueException at startup when
 # observation_sources is empty. The URDF does wire a /scan lidar; once
@@ -89,7 +94,8 @@ controller_server:
       regulated_linear_scaling_min_speed: 0.25
       use_rotate_to_heading: true
       allow_reversing: false
-      rotate_to_heading_min_angle: 0.785
+      # Turn on the spot above 20 degrees instead of driving a tight curve (see header, item 4).
+      rotate_to_heading_min_angle: 0.35
       max_angular_accel: 3.2
       max_robot_pose_search_dist: 10.0
 
